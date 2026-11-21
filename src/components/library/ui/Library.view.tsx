@@ -16,7 +16,7 @@ interface LibraryViewProps {
 }
 
 export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
-  <div class='mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-8 px-8 py-8'>
+  <div class='mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-8 px-8 py-8'>
     <PageHeader
       actions={
         library.status.isEmpty ? undefined : (

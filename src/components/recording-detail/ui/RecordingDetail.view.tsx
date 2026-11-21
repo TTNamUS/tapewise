@@ -29,7 +29,7 @@ const MODE_ITEMS = [
 ];
 
 export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.Element => (
-  <div class='mx-auto flex max-w-5xl flex-col gap-6 px-8 py-6'>
+  <div class='mx-auto flex w-full max-w-5xl flex-col gap-6 px-8 py-8'>
     <button
       class='focus-ring inline-flex w-fit items-center gap-1.5 rounded-md text-ink-2 text-sm hover:text-ink'
       onClick={detail.actions.onBack}

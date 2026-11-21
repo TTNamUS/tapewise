@@ -14,7 +14,7 @@ export const SettingsView = (): JSX.Element => {
   const { actions, data, status } = useSettingsContext();
 
   return (
-    <div class='mx-auto flex max-w-4xl flex-col gap-8 px-8 py-8'>
+    <div class='mx-auto flex w-full max-w-5xl flex-col gap-8 px-8 py-8'>
       <PageHeader
         actions={
           <Button disabled={!status.canSave} onClick={actions.save} variant='primary'>
