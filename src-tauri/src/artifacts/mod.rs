@@ -195,6 +195,10 @@ pub(crate) fn raw_segments_path(artifact_directory: &Path) -> PathBuf {
     meta_directory(artifact_directory).join("raw-segments.json")
 }
 
+pub(crate) fn cleaned_transcript_path(artifact_directory: &Path) -> PathBuf {
+    meta_directory(artifact_directory).join("cleaned-transcript.json")
+}
+
 pub(crate) fn raw_words_path(artifact_directory: &Path) -> PathBuf {
     meta_directory(artifact_directory).join("raw-words.json")
 }

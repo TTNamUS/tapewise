@@ -7,6 +7,46 @@ interface TranscriptViewProps {
   detail: RecordingDetailModel;
 }
 
+type Groups = RecordingDetailModel['data']['groups'];
+
+interface GroupedLinesProps {
+  activeLine: number | null;
+  groups: Groups;
+}
+
+const GroupedLines = ({ activeLine, groups }: GroupedLinesProps): JSX.Element => (
+  <div class='select-text flex flex-col gap-5'>
+    {groups.map((group) => (
+      <section class='flex flex-col gap-1' key={group.lines[0].index}>
+        {group.speaker === '' ? null : (
+          <h3 class='flex items-center gap-2 font-semibold text-sm'>
+            <span class={clsx('h-2 w-2 rounded-full', group.colorClass)} />
+            {group.speaker}
+          </h3>
+        )}
+        {group.lines.map((line) => (
+          <div
+            class={clsx(
+              'flex gap-3 rounded-lg px-2 py-1 leading-relaxed',
+              activeLine === line.index && 'bg-ember-soft'
+            )}
+            key={line.index}
+          >
+            <button
+              class='focus-ring h-6 shrink-0 rounded-md font-mono text-[12px] text-ink-3 tabular-nums hover:text-ember'
+              onClick={line.onSeek}
+              type='button'
+            >
+              {line.timeLabel}
+            </button>
+            <p class='text-[15px]'>{line.text}</p>
+          </div>
+        ))}
+      </section>
+    ))}
+  </div>
+);
+
 export const TranscriptView = ({ detail }: TranscriptViewProps): JSX.Element => {
   if (detail.data.mode === 'raw') {
     return detail.data.rawBlocks === null ? (
@@ -16,37 +56,14 @@ export const TranscriptView = ({ detail }: TranscriptViewProps): JSX.Element => 
     );
   }
 
-  if (detail.data.hasUtterances) {
+  if (detail.data.mode === 'cleaned' && detail.data.hasCleaned) {
     return (
-      <div class='select-text flex flex-col gap-5'>
-        {detail.data.groups.map((group) => (
-          <section class='flex flex-col gap-1' key={group.lines[0].index}>
-            <h3 class='flex items-center gap-2 font-semibold text-sm'>
-              <span class={clsx('h-2 w-2 rounded-full', group.colorClass)} />
-              {group.speaker}
-            </h3>
-            {group.lines.map((line) => (
-              <div
-                class={clsx(
-                  'flex gap-3 rounded-lg px-2 py-1 leading-relaxed',
-                  detail.data.activeLine === line.index && 'bg-ember-soft'
-                )}
-                key={line.index}
-              >
-                <button
-                  class='focus-ring h-6 shrink-0 rounded-md font-mono text-[12px] text-ink-3 tabular-nums hover:text-ember'
-                  onClick={line.onSeek}
-                  type='button'
-                >
-                  {line.timeLabel}
-                </button>
-                <p class='text-[15px]'>{line.text}</p>
-              </div>
-            ))}
-          </section>
-        ))}
-      </div>
+      <GroupedLines activeLine={detail.data.activeCleanedLine} groups={detail.data.cleanedGroups} />
     );
+  }
+
+  if (detail.data.hasUtterances) {
+    return <GroupedLines activeLine={detail.data.activeLine} groups={detail.data.groups} />;
   }
 
   return detail.data.transcriptBlocks === null ? (

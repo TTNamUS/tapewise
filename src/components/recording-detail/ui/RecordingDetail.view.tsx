@@ -1,5 +1,6 @@
 import { IconAlertTriangle, IconArrowLeft } from '@tabler/icons-react';
 import type { JSX } from 'preact';
+import { Button } from '../../shared/ui/Button.view';
 import { Card } from '../../shared/ui/Card.view';
 import { ConfirmDeleteDialog } from '../../shared/ui/ConfirmDeleteDialog.view';
 import { Menu } from '../../shared/ui/Menu.view';
@@ -24,8 +25,9 @@ const TAB_ITEMS = [
   { value: 'chat', label: 'Chat', disabled: true, title: 'Coming soon' }
 ];
 
-const MODE_ITEMS = [
+const modeItems = (hasCleaned: boolean) => [
   { value: 'speaker', label: 'Speakers' },
+  ...(hasCleaned ? [{ value: 'cleaned', label: 'Cleaned' }] : []),
   { value: 'raw', label: 'Raw' }
 ];
 
@@ -87,13 +89,30 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
                       {detail.data.exportNotice.text}
                     </span>
                   )}
+                  <Button
+                    disabled={detail.data.cleaning || !detail.data.aiConfigured}
+                    onClick={detail.actions.onCleanup}
+                    size='sm'
+                    title={
+                      detail.data.aiConfigured
+                        ? 'Fix punctuation and recognition mistakes with your AI provider'
+                        : 'Set an AI provider in Settings > AI first'
+                    }
+                    variant='outline'
+                  >
+                    {detail.data.cleaning
+                      ? 'Cleaning…'
+                      : detail.data.hasCleaned
+                        ? 'Re-clean'
+                        : 'Clean up'}
+                  </Button>
                   <Menu
                     ariaLabel='Export transcript'
                     items={detail.data.exportItems}
                     label='Export'
                   />
                   <Tabs
-                    items={MODE_ITEMS}
+                    items={modeItems(detail.data.hasCleaned)}
                     onValueChange={detail.actions.onMode}
                     value={detail.data.mode}
                   />

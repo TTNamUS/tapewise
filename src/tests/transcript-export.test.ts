@@ -15,6 +15,7 @@ const content = (overrides: Partial<RecordingContent>): RecordingContent => ({
   rawTranscriptMarkdown: null,
   summaryMarkdown: null,
   utterances: [],
+  cleanedLines: [],
   audioPath: null,
   ...overrides
 });

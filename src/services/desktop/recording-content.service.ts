@@ -18,3 +18,6 @@ export const audioSourceUrl = (audioPath: string | null): string | null => {
     return null;
   }
 };
+
+export const cleanupRecordingTranscript = (recordingId: string) =>
+  invoke<number>('cleanup_recording_transcript', { input: { recordingId } });

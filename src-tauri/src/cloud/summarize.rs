@@ -4,7 +4,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::artifacts::{diarized_transcript_path, raw_transcript_path, summary_path};
-use crate::cloud::{authorized, endpoint, http_client, read_json_response};
+use crate::cloud::chat::{chat_completion, ChatEndpoint};
 
 const SYSTEM_PROMPT: &str = "You are a transcript summary and title creator. Respond with only a JSON object of the form {\"title\": string, \"summary\": string}. The summary is Markdown.";
 const TITLE_INSTRUCTION: &str = "Create a concise meeting title from the transcript.";
@@ -60,31 +60,18 @@ fn request_completion(config: &CloudSummaryConfig, transcript: &str) -> Result<S
         "" => crate::settings::DEFAULT_SUMMARY_PROMPT,
         prompt => prompt,
     };
-    let body = serde_json::json!({
-        "model": config.model,
-        "temperature": 0.2,
-        "messages": [
-            { "role": "system", "content": SYSTEM_PROMPT },
-            {
-                "role": "user",
-                "content": format!("{prompt}\n\n{TITLE_INSTRUCTION}\n\nTranscript:\n```\n{transcript}\n```"),
-            },
-        ],
-    });
-    let response = authorized(
-        http_client()?.post(endpoint(&config.base_url, "chat/completions")),
-        &config.api_key,
-    )
-    .json(&body)
-    .send()
-    .map_err(|error| format!("Summary request failed: {error}"))?;
-    let value = read_json_response(response, "Summary request")?;
+    let chat = ChatEndpoint {
+        base_url: config.base_url.clone(),
+        model: config.model.clone(),
+        api_key: config.api_key.clone(),
+    };
 
-    value
-        .pointer("/choices/0/message/content")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
-        .ok_or_else(|| "Summary provider returned no content".to_owned())
+    chat_completion(
+        &chat,
+        SYSTEM_PROMPT,
+        &format!("{prompt}\n\n{TITLE_INSTRUCTION}\n\nTranscript:\n```\n{transcript}\n```"),
+        0.2,
+    )
 }
 
 pub(crate) fn parse_summary_reply(reply: &str) -> SummaryOutput {

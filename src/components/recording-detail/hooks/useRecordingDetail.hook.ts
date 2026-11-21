@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import {
   audioSourceUrl,
+  cleanupRecordingTranscript,
   getRecordingContent,
   writeTextExport
 } from '../../../services/desktop/recording-content.service';
@@ -31,7 +32,7 @@ import { activeUtteranceIndex, groupUtterances, speakerColorClass } from './tran
 import { useAudioPlayer } from './useAudioPlayer.hook';
 
 export type DetailTab = 'transcript' | 'summary';
-export type TranscriptMode = 'speaker' | 'raw';
+export type TranscriptMode = 'speaker' | 'raw' | 'cleaned';
 
 type InputEvent = JSX.TargetedEvent<HTMLInputElement>;
 type SubmitEvent = JSX.TargetedEvent<HTMLFormElement>;
@@ -50,6 +51,7 @@ export const useRecordingDetail = (id: string) => {
   const titleDraft = useSignal<string | null>(null);
   const speakerEdit = useSignal<{ name: string; draft: string } | null>(null);
   const deleteOpen = useSignal(false);
+  const cleaning = useSignal(false);
   const exportNotice = useSignal<{ ok: boolean; text: string } | null>(null);
   const { recording: actions } = app.actions;
 
@@ -109,8 +111,32 @@ export const useRecordingDetail = (id: string) => {
     lineCounts.set(utterance.speaker, (lineCounts.get(utterance.speaker) ?? 0) + 1);
   }
 
-  const exportLines = exportLinesFrom(content.value);
+  const exportLines = exportLinesFrom(content.value, mode.value === 'cleaned');
   const exportTitle = recording?.title ?? '';
+
+  const cleanedUtterances = (content.value?.cleanedLines ?? []).map((line) => ({
+    ...line,
+    speaker: line.speaker ?? ''
+  }));
+
+  const runCleanup = async () => {
+    if (recording === null) {
+      return;
+    }
+
+    cleaning.value = true;
+    contentError.value = null;
+
+    try {
+      await cleanupRecordingTranscript(recording.id);
+      content.value = await getRecordingContent(recording.id);
+      mode.value = 'cleaned';
+    } catch (error) {
+      contentError.value = errorMessage(error, 'Unable to clean up transcript');
+    } finally {
+      cleaning.value = false;
+    }
+  };
 
   const copyTranscript = async () => {
     try {
@@ -188,6 +214,24 @@ export const useRecordingDetail = (id: string) => {
       rawBlocks: blocksOf(content.value?.rawTranscriptMarkdown ?? null),
       summaryBlocks: blocksOf(content.value?.summaryMarkdown ?? null),
       hasUtterances: utterances.length > 0,
+      hasCleaned: cleanedUtterances.length > 0,
+      cleaning: cleaning.value,
+      aiConfigured:
+        snapshot.settings.providerBaseUrl.trim() !== '' &&
+        snapshot.settings.providerModel.trim() !== '',
+      cleanedGroups: groupUtterances(cleanedUtterances).map((group) => ({
+        speaker: group.speaker,
+        colorClass: speakerColorClass(speakers, group.speaker),
+        lines: group.lines.map((line) => ({
+          index: line.index,
+          text: line.text,
+          timeLabel: formatClock(line.start),
+          onSeek: () => player.playFrom(line.start)
+        }))
+      })),
+      activeCleanedLine: player.available
+        ? activeUtteranceIndex(cleanedUtterances, player.currentTime)
+        : null,
       tab: tab.value,
       mode: mode.value,
       player: {
@@ -237,7 +281,7 @@ export const useRecordingDetail = (id: string) => {
         tab.value = value === 'summary' ? 'summary' : 'transcript';
       },
       onMode: (value: string) => {
-        mode.value = value === 'raw' ? 'raw' : 'speaker';
+        mode.value = value === 'raw' || value === 'cleaned' ? value : 'speaker';
       },
       onStartTitleEdit: () => {
         titleDraft.value = recording?.title ?? '';
@@ -290,6 +334,9 @@ export const useRecordingDetail = (id: string) => {
         if (recording !== null) {
           void actions.openPath(recording.artifactDirectory);
         }
+      },
+      onCleanup: () => {
+        void runCleanup();
       },
       onRetry: () => {
         if (recording !== null) {

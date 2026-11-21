@@ -30,9 +30,16 @@ const parseRawLines = (markdown: string): ExportLine[] =>
   });
 
 /** Speaker-labelled utterances when available, otherwise the raw transcript. */
-export const exportLinesFrom = (content: RecordingContent | null): ExportLine[] => {
+export const exportLinesFrom = (
+  content: RecordingContent | null,
+  preferCleaned = false
+): ExportLine[] => {
   if (content === null) {
     return [];
+  }
+
+  if (preferCleaned && content.cleanedLines.length > 0) {
+    return content.cleanedLines.map((line) => ({ ...line }));
   }
 
   if (content.utterances.length > 0) {

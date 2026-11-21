@@ -443,5 +443,6 @@ pub struct RecordingContent {
     pub(crate) raw_transcript_markdown: Option<String>,
     pub(crate) summary_markdown: Option<String>,
     pub(crate) utterances: Vec<SpeakerLabeledUtterance>,
+    pub(crate) cleaned_lines: Vec<crate::cloud::cleanup::CleanedLine>,
     pub(crate) audio_path: Option<String>,
 }

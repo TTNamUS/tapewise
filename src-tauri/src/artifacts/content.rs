@@ -9,6 +9,7 @@ use super::{
     diarized_transcript_path, mixed_audio_path, raw_transcript_path,
     speaker_labeled_utterances_path, summary_path,
 };
+use crate::cloud::cleanup::read_cleaned_lines;
 use crate::diarization::{SpeakerLabeledUtterance, SpeakerLabeledUtterancesArtifact};
 use crate::domain::types::RecordingContent;
 
@@ -22,6 +23,7 @@ pub(crate) fn read_recording_content(
         raw_transcript_markdown: read_optional(&raw_transcript_path(artifact_directory))?,
         summary_markdown: read_optional(&summary_path(artifact_directory))?,
         utterances: read_utterances(artifact_directory)?,
+        cleaned_lines: read_cleaned_lines(artifact_directory),
         audio_path: audio_path
             .is_file()
             .then(|| audio_path.display().to_string()),

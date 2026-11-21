@@ -2,12 +2,17 @@ import { act, renderHook, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppContext } from '../components/app-shell/context/AppContext';
 import { useRecordingDetail } from '../components/recording-detail/hooks/useRecordingDetail.hook';
-import { getRecordingContent } from '../services/desktop/recording-content.service';
+import {
+  cleanupRecordingTranscript,
+  getRecordingContent
+} from '../services/desktop/recording-content.service';
 import type { Recording, RecordingContent } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
 vi.mock('../services/desktop/recording-content.service', () => ({
   getRecordingContent: vi.fn(),
+  cleanupRecordingTranscript: vi.fn(),
+  writeTextExport: vi.fn(),
   audioSourceUrl: () => null
 }));
 
@@ -43,11 +48,17 @@ const content: RecordingContent = {
     { speaker: 'Alex', start: 4, end: 8, text: 'there' },
     { speaker: 'Priya', start: 9, end: 12, text: 'Hello' }
   ],
+  cleanedLines: [],
   audioPath: null
 };
 
 const fake = {
-  snapshot: { value: { recordings: [makeRecording()], settings: { summaryEnabled: true } } },
+  snapshot: {
+    value: {
+      recordings: [makeRecording()],
+      settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
+    }
+  },
   actions: {
     recording: {
       openPath: vi.fn(),
@@ -63,7 +74,10 @@ const fake = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  fake.snapshot.value = { recordings: [makeRecording()], settings: { summaryEnabled: true } };
+  fake.snapshot.value = {
+    recordings: [makeRecording()],
+    settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
+  };
   vi.mocked(getRecordingContent).mockResolvedValue(content);
   vi.mocked(useAppContext).mockImplementation(
     () =>
@@ -94,11 +108,32 @@ describe('useRecordingDetail', () => {
     await waitFor(() => expect(result.current.data.hasUtterances).toBe(true));
     fake.snapshot.value = {
       recordings: [makeRecording('complete')],
-      settings: { summaryEnabled: true }
+      settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
     };
     act(() => rerender({}));
 
     await waitFor(() => expect(getRecordingContent).toHaveBeenCalledTimes(2));
+  });
+
+  it('cleans up the transcript, reloads content and switches to the cleaned view', async () => {
+    vi.mocked(cleanupRecordingTranscript).mockResolvedValue(1);
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    await waitFor(() => expect(result.current.data.hasUtterances).toBe(true));
+    expect(result.current.data.hasCleaned).toBe(false);
+    vi.mocked(getRecordingContent).mockResolvedValue({
+      ...content,
+      cleanedLines: [{ start: 0, end: 4, speaker: 'Alex', text: 'Hi.' }]
+    });
+
+    await act(async () => {
+      result.current.actions.onCleanup();
+    });
+
+    await waitFor(() => expect(result.current.data.hasCleaned).toBe(true));
+    expect(cleanupRecordingTranscript).toHaveBeenCalledWith('r1');
+    expect(result.current.data.mode).toBe('cleaned');
+    expect(result.current.data.cleanedGroups[0].lines[0].text).toBe('Hi.');
   });
 
   it('reports a missing recording without loading content', () => {

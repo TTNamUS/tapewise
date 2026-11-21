@@ -211,11 +211,19 @@ export interface Utterance {
   text: string;
 }
 
+export interface CleanedLine {
+  start: number;
+  end: number;
+  speaker: string | null;
+  text: string;
+}
+
 export interface RecordingContent {
   transcriptMarkdown: string | null;
   rawTranscriptMarkdown: string | null;
   summaryMarkdown: string | null;
   utterances: Utterance[];
+  cleanedLines: CleanedLine[];
   audioPath: string | null;
 }
 

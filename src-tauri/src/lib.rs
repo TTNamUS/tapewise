@@ -114,6 +114,7 @@ pub fn run() {
             app::commands::settings::setup_diarization_runtime,
             app::commands::settings::skip_diarization_setup,
             app::commands::settings::setup_speaker_labels,
+            app::commands::cleanup::cleanup_recording_transcript,
             app::commands::connection::check_cloud_connection,
             app::commands::export::write_text_export,
             app::commands::uninstall::uninstall_local_runtime,
