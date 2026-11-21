@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   AppSettingsUpdate,
   AppSnapshot,
+  ConnectionCheckInput,
+  ConnectionCheckResult,
   DiagnosticLogInput,
   WorkerStatus
 } from '../../types/desktop';
@@ -84,3 +86,6 @@ export const checkWorkerHealth = () => invoke<WorkerStatus>('check_worker_health
 
 export const writeDiagnosticLog = (input: DiagnosticLogInput) =>
   invoke<void>('write_diagnostic_log', { input });
+
+export const checkCloudConnection = (input: ConnectionCheckInput) =>
+  invoke<ConnectionCheckResult>('check_cloud_connection', { input });

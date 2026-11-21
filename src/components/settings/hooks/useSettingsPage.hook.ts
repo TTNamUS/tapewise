@@ -13,6 +13,7 @@ import {
   SETTINGS_SECTIONS,
   speakerLabelsInfo
 } from './settings.helpers';
+import { useConnectionCheck } from './useConnectionCheck.hook';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'Match system' },
@@ -34,10 +35,12 @@ export const useSettingsPage = (sectionParam?: string) => {
   const settings = app.settings;
   const draft = settings.draft.value;
   const validationErrors = app.data.settingsValidationErrors.value;
+  const connectionChecks = useConnectionCheck(draft);
 
   return {
     data: {
       section,
+      connectionChecks,
       nav: SETTINGS_SECTIONS.map((item) => ({
         id: item.id,
         label: item.label,

@@ -1,4 +1,7 @@
 pub(crate) mod audio;
+pub(crate) mod check;
+#[cfg(test)]
+mod check_tests;
 pub(crate) mod summarize;
 #[cfg(test)]
 mod tests;

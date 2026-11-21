@@ -218,3 +218,17 @@ export interface RecordingContent {
   utterances: Utterance[];
   audioPath: string | null;
 }
+
+export type ConnectionTarget = 'transcription' | 'llm';
+
+export interface ConnectionCheckInput {
+  target: ConnectionTarget;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+}
+
+export interface ConnectionCheckResult {
+  ok: boolean;
+  message: string;
+}

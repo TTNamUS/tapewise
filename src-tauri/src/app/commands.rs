@@ -1,3 +1,4 @@
+pub(crate) mod connection;
 pub(crate) mod content;
 pub(crate) mod models;
 pub(crate) mod overlay;

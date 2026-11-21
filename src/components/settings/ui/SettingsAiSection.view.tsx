@@ -6,6 +6,7 @@ import { SettingRow } from '../../shared/ui/SettingRow.view';
 import { Switch } from '../../shared/ui/Switch.view';
 import { Textarea } from '../../shared/ui/Textarea.view';
 import { useSettingsContext } from '../context/SettingsContext';
+import { ConnectionCheckRow } from './ConnectionCheckRow.view';
 
 export const SettingsAiSection = (): JSX.Element => {
   const { actions, data, status } = useSettingsContext();
@@ -54,6 +55,7 @@ export const SettingsAiSection = (): JSX.Element => {
             ) : null}
           </SettingRow>
         ))}
+        <ConnectionCheckRow state={data.connectionChecks.llm} />
       </Card>
       {data.promptFields.map((field) => (
         <Card class='flex flex-col gap-2 p-5' key={field.key}>

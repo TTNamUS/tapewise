@@ -4,6 +4,7 @@ import { Card } from '../../shared/ui/Card.view';
 import { Input } from '../../shared/ui/Input.view';
 import { SettingRow } from '../../shared/ui/SettingRow.view';
 import { useSettingsContext } from '../context/SettingsContext';
+import { ConnectionCheckRow } from './ConnectionCheckRow.view';
 
 export const SettingsCloudFields = (): JSX.Element => {
   const { actions, data, status } = useSettingsContext();
@@ -39,6 +40,7 @@ export const SettingsCloudFields = (): JSX.Element => {
           ) : null}
         </SettingRow>
       ))}
+      <ConnectionCheckRow state={data.connectionChecks.transcription} />
     </Card>
   );
 };
