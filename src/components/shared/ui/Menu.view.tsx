@@ -1,5 +1,5 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
-import { IconDots } from '@tabler/icons-react';
+import { IconDots, IconDownload } from '@tabler/icons-react';
 import { clsx } from 'clsx';
 import type { JSX } from 'preact';
 
@@ -14,6 +14,8 @@ interface MenuProps {
   ariaLabel: string;
   class?: string;
   items: MenuItem[];
+  /** Renders a labelled button trigger instead of the dots icon. */
+  label?: string;
   restoreFocus?: boolean;
 }
 
@@ -21,17 +23,26 @@ export const Menu = ({
   ariaLabel,
   class: classProp,
   items,
+  label,
   restoreFocus = true
 }: MenuProps): JSX.Element => (
   <BaseMenu.Root>
     <BaseMenu.Trigger
       aria-label={ariaLabel}
       class={clsx(
-        'focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-2 transition-colors duration-fast hover:bg-canvas-3 hover:text-ink',
+        'focus-ring inline-flex items-center justify-center gap-1.5 rounded-md text-ink-2 transition-colors duration-fast hover:bg-canvas-3 hover:text-ink',
+        label === undefined ? 'h-7 w-7' : 'h-8 border border-line px-3 text-sm',
         classProp
       )}
     >
-      <IconDots aria-hidden='true' size={16} stroke={1.75} />
+      {label === undefined ? (
+        <IconDots aria-hidden='true' size={16} stroke={1.75} />
+      ) : (
+        <>
+          <IconDownload aria-hidden='true' size={15} stroke={1.75} />
+          {label}
+        </>
+      )}
     </BaseMenu.Trigger>
     <BaseMenu.Portal>
       <BaseMenu.Positioner align='end' class='z-50 outline-none' sideOffset={4}>

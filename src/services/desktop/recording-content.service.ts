@@ -4,6 +4,9 @@ import type { RecordingContent } from '../../types/desktop';
 export const getRecordingContent = (recordingId: string) =>
   invoke<RecordingContent>('get_recording_content', { input: { recordingId } });
 
+export const writeTextExport = (path: string, content: string) =>
+  invoke<void>('write_text_export', { path, content });
+
 export const audioSourceUrl = (audioPath: string | null): string | null => {
   if (audioPath === null) {
     return null;

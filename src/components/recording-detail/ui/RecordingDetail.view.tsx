@@ -2,6 +2,7 @@ import { IconAlertTriangle, IconArrowLeft } from '@tabler/icons-react';
 import type { JSX } from 'preact';
 import { Card } from '../../shared/ui/Card.view';
 import { ConfirmDeleteDialog } from '../../shared/ui/ConfirmDeleteDialog.view';
+import { Menu } from '../../shared/ui/Menu.view';
 import { Tabs } from '../../shared/ui/Tabs.view';
 import type { RecordingDetailModel } from '../hooks/useRecordingDetail.hook';
 import { AudioPlayer } from './AudioPlayer.view';
@@ -73,11 +74,30 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
                 value={detail.data.tab}
               />
               {detail.data.tab === 'transcript' ? (
-                <Tabs
-                  items={MODE_ITEMS}
-                  onValueChange={detail.actions.onMode}
-                  value={detail.data.mode}
-                />
+                <div class='flex items-center gap-3'>
+                  {detail.data.exportNotice === null ? null : (
+                    <span
+                      class={
+                        detail.data.exportNotice.ok
+                          ? 'text-[13px] text-moss'
+                          : 'text-[13px] text-ember'
+                      }
+                      role='status'
+                    >
+                      {detail.data.exportNotice.text}
+                    </span>
+                  )}
+                  <Menu
+                    ariaLabel='Export transcript'
+                    items={detail.data.exportItems}
+                    label='Export'
+                  />
+                  <Tabs
+                    items={MODE_ITEMS}
+                    onValueChange={detail.actions.onMode}
+                    value={detail.data.mode}
+                  />
+                </div>
               ) : null}
             </div>
             {detail.status.contentError === null ? null : (

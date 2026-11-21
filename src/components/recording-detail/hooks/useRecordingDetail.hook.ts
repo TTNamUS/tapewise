@@ -1,15 +1,23 @@
 import { useSignal } from '@preact/signals';
+import { save } from '@tauri-apps/plugin-dialog';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import {
   audioSourceUrl,
-  getRecordingContent
+  getRecordingContent,
+  writeTextExport
 } from '../../../services/desktop/recording-content.service';
 import type { RecordingContent } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { parseMarkdown } from '../../../utils/markdown';
 import { LIBRARY_PATH, settingsPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
+import {
+  type ExportFormat,
+  exportFileName,
+  exportLinesFrom,
+  renderExport
+} from '../../../utils/transcript-export';
 import { useAppContext } from '../../app-shell/context/AppContext';
 import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
 import { recordingRowStatus } from '../../library/hooks/library.helpers';
@@ -42,7 +50,15 @@ export const useRecordingDetail = (id: string) => {
   const titleDraft = useSignal<string | null>(null);
   const speakerEdit = useSignal<{ name: string; draft: string } | null>(null);
   const deleteOpen = useSignal(false);
+  const exportNotice = useSignal<{ ok: boolean; text: string } | null>(null);
   const { recording: actions } = app.actions;
+
+  const announceExport = (ok: boolean, text: string) => {
+    exportNotice.value = { ok, text };
+    window.setTimeout(() => {
+      exportNotice.value = null;
+    }, 3500);
+  };
 
   const contentKey =
     recording === null
@@ -92,6 +108,36 @@ export const useRecordingDetail = (id: string) => {
   for (const utterance of utterances) {
     lineCounts.set(utterance.speaker, (lineCounts.get(utterance.speaker) ?? 0) + 1);
   }
+
+  const exportLines = exportLinesFrom(content.value);
+  const exportTitle = recording?.title ?? '';
+
+  const copyTranscript = async () => {
+    try {
+      await navigator.clipboard.writeText(renderExport('txt', exportTitle, exportLines));
+      announceExport(true, 'Transcript copied');
+    } catch (error) {
+      announceExport(false, errorMessage(error, 'Unable to copy transcript'));
+    }
+  };
+
+  const saveTranscript = async (format: ExportFormat) => {
+    try {
+      const path = await save({
+        defaultPath: exportFileName(exportTitle, format),
+        filters: [{ name: format.toUpperCase(), extensions: [format] }]
+      });
+
+      if (path === null) {
+        return;
+      }
+
+      await writeTextExport(path, renderExport(format, exportTitle, exportLines));
+      announceExport(true, `Saved .${format}`);
+    } catch (error) {
+      announceExport(false, errorMessage(error, 'Unable to save transcript'));
+    }
+  };
 
   const dateLabel =
     recording === null
@@ -153,6 +199,17 @@ export const useRecordingDetail = (id: string) => {
         duration: player.duration
       },
       summaryEnabled: snapshot.settings.summaryEnabled,
+      exportNotice: exportNotice.value,
+      exportItems: [
+        { label: 'Copy transcript', disabled: exportLines.length === 0, onSelect: copyTranscript },
+        ...(['txt', 'md', 'srt'] as const).map((format) => ({
+          label: `Save as .${format}`,
+          disabled: exportLines.length === 0,
+          onSelect: () => {
+            void saveTranscript(format);
+          }
+        }))
+      ],
       files: (recording?.artifacts ?? [])
         .filter((artifact) => artifact.ready)
         .map((artifact) => ({
