@@ -4,7 +4,9 @@ import { useAppContext } from '../components/app-shell/context/AppContext';
 import { useRecordingDetail } from '../components/recording-detail/hooks/useRecordingDetail.hook';
 import {
   cleanupRecordingTranscript,
-  getRecordingContent
+  generateFollowupEmail,
+  getRecordingContent,
+  listSummaryTemplates
 } from '../services/desktop/recording-content.service';
 import type { Recording, RecordingContent } from '../types/desktop';
 
@@ -12,6 +14,8 @@ vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi
 vi.mock('../services/desktop/recording-content.service', () => ({
   getRecordingContent: vi.fn(),
   cleanupRecordingTranscript: vi.fn(),
+  generateFollowupEmail: vi.fn(),
+  listSummaryTemplates: vi.fn(),
   writeTextExport: vi.fn(),
   audioSourceUrl: () => null
 }));
@@ -66,7 +70,8 @@ const fake = {
       rerunSummary: vi.fn(),
       removeConfirmed: vi.fn(),
       renameTitleTo: vi.fn(),
-      renameSpeakerTo: vi.fn()
+      renameSpeakerTo: vi.fn(),
+      rerunSummaryWithTemplate: vi.fn()
     }
   },
   navigateTo: vi.fn()
@@ -79,6 +84,10 @@ beforeEach(() => {
     settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
   };
   vi.mocked(getRecordingContent).mockResolvedValue(content);
+  vi.mocked(listSummaryTemplates).mockResolvedValue([
+    { id: 'general', name: 'General', description: '' },
+    { id: 'standup', name: 'Standup', description: '' }
+  ]);
   vi.mocked(useAppContext).mockImplementation(
     () =>
       ({
@@ -134,6 +143,34 @@ describe('useRecordingDetail', () => {
     expect(cleanupRecordingTranscript).toHaveBeenCalledWith('r1');
     expect(result.current.data.mode).toBe('cleaned');
     expect(result.current.data.cleanedGroups[0].lines[0].text).toBe('Hi.');
+  });
+
+  it('offers one re-run item per template and re-runs with the chosen one', async () => {
+    fake.snapshot.value = {
+      recordings: [makeRecording('complete')],
+      settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
+    };
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    await waitFor(() => expect(result.current.data.rerunItems).toHaveLength(2));
+    result.current.data.rerunItems[1].onSelect();
+
+    expect(fake.actions.recording.rerunSummaryWithTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'r1' }),
+      'standup'
+    );
+  });
+
+  it('drafts a follow-up email and exposes the text', async () => {
+    vi.mocked(generateFollowupEmail).mockResolvedValue('Hi team,\nThanks.');
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    await act(async () => {
+      result.current.actions.onDraftFollowup();
+    });
+
+    await waitFor(() => expect(result.current.data.followup.text).toBe('Hi team,\nThanks.'));
+    expect(generateFollowupEmail).toHaveBeenCalledWith('r1');
   });
 
   it('reports a missing recording without loading content', () => {

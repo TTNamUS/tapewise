@@ -248,3 +248,9 @@ export interface TranscriptSearchHit {
   speaker: string;
   snippet: string;
 }
+
+export interface SummaryTemplateInfo {
+  id: string;
+  name: string;
+  description: string;
+}

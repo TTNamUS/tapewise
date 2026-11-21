@@ -5,10 +5,12 @@ import { useEffect } from 'preact/hooks';
 import {
   audioSourceUrl,
   cleanupRecordingTranscript,
+  generateFollowupEmail,
   getRecordingContent,
+  listSummaryTemplates,
   writeTextExport
 } from '../../../services/desktop/recording-content.service';
-import type { RecordingContent } from '../../../types/desktop';
+import type { RecordingContent, SummaryTemplateInfo } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { parseMarkdown } from '../../../utils/markdown';
 import { LIBRARY_PATH, settingsPath } from '../../../utils/routes';
@@ -52,6 +54,12 @@ export const useRecordingDetail = (id: string) => {
   const speakerEdit = useSignal<{ name: string; draft: string } | null>(null);
   const deleteOpen = useSignal(false);
   const cleaning = useSignal(false);
+  const templates = useSignal<SummaryTemplateInfo[]>([]);
+  const followup = useSignal<{ loading: boolean; text: string | null; error: string | null }>({
+    loading: false,
+    text: null,
+    error: null
+  });
   const exportNotice = useSignal<{ ok: boolean; text: string } | null>(null);
   const { recording: actions } = app.actions;
 
@@ -101,6 +109,43 @@ export const useRecordingDetail = (id: string) => {
       cancelled = true;
     };
   }, [id, contentKey]);
+
+  useEffect(() => {
+    listSummaryTemplates()
+      .then((items) => {
+        templates.value = items;
+      })
+      .catch(() => {
+        templates.value = [];
+      });
+  }, []);
+
+  useEffect(() => {
+    followup.value = { loading: false, text: null, error: null };
+  }, [id]);
+
+  const draftFollowup = async () => {
+    followup.value = { loading: true, text: null, error: null };
+
+    try {
+      followup.value = { loading: false, text: await generateFollowupEmail(id), error: null };
+    } catch (error) {
+      followup.value = {
+        loading: false,
+        text: null,
+        error: errorMessage(error, 'Unable to draft the email')
+      };
+    }
+  };
+
+  const copyFollowup = async () => {
+    try {
+      await navigator.clipboard.writeText(followup.value.text ?? '');
+      announceExport(true, 'Email copied');
+    } catch (error) {
+      announceExport(false, errorMessage(error, 'Unable to copy email'));
+    }
+  };
 
   const player = useAudioPlayer(audioSourceUrl(content.value?.audioPath ?? null));
   const utterances = content.value?.utterances ?? [];
@@ -244,6 +289,17 @@ export const useRecordingDetail = (id: string) => {
       },
       summaryEnabled: snapshot.settings.summaryEnabled,
       exportNotice: exportNotice.value,
+      followup: followup.value,
+      rerunItems: templates.value.map((template) => ({
+        label: template.name,
+        disabled:
+          recording === null || !snapshot.settings.summaryEnabled || !canRerunSummary(recording),
+        onSelect: () => {
+          if (recording !== null) {
+            void actions.rerunSummaryWithTemplate(recording, template.id);
+          }
+        }
+      })),
       exportItems: [
         { label: 'Copy transcript', disabled: exportLines.length === 0, onSelect: copyTranscript },
         ...(['txt', 'md', 'srt'] as const).map((format) => ({
@@ -334,6 +390,12 @@ export const useRecordingDetail = (id: string) => {
         if (recording !== null) {
           void actions.openPath(recording.artifactDirectory);
         }
+      },
+      onDraftFollowup: () => {
+        void draftFollowup();
+      },
+      onCopyFollowup: () => {
+        void copyFollowup();
       },
       onCleanup: () => {
         void runCleanup();

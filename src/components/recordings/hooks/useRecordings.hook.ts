@@ -6,6 +6,7 @@ import {
   renameRecordingTitle,
   renameSpeakerLabel,
   rerunSummaryJob,
+  rerunSummaryWithTemplate,
   retryRecordingJobs,
   startRecording,
   stopRecording,
@@ -121,6 +122,19 @@ export const useRecordings = ({ loading, setError, setSnapshot }: UseRecordingsI
 
     try {
       setSnapshot(await rerunSummaryJob(recording.id));
+    } catch (error) {
+      setError(errorMessage(error, 'Unable to rerun summary'));
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const rerunSummaryWithTemplateId = async (recording: Recording, templateId: string) => {
+    loading.value = true;
+    setError(null);
+
+    try {
+      setSnapshot(await rerunSummaryWithTemplate(recording.id, templateId));
     } catch (error) {
       setError(errorMessage(error, 'Unable to rerun summary'));
     } finally {
@@ -298,6 +312,7 @@ export const useRecordings = ({ loading, setError, setSnapshot }: UseRecordingsI
       openPath,
       retry,
       rerunSummary,
+      rerunSummaryWithTemplate: rerunSummaryWithTemplateId,
       removeConfirmed,
       renameTitleTo,
       renameSpeakerTo

@@ -2,6 +2,7 @@ import { IconFolderOpen, IconPencil, IconRefresh, IconTrash } from '@tabler/icon
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
 import { Input } from '../../shared/ui/Input.view';
+import { Menu } from '../../shared/ui/Menu.view';
 import { StatusBadge } from '../../shared/ui/StatusBadge.view';
 import type { RecordingDetailModel } from '../hooks/useRecordingDetail.hook';
 
@@ -51,15 +52,15 @@ export const RecordingHeader = ({ detail, title }: RecordingHeaderProps): JSX.El
         <IconFolderOpen aria-hidden='true' size={15} stroke={1.75} />
         Open folder
       </Button>
-      <Button
-        disabled={detail.status.busy || !detail.status.canRerunSummary}
-        onClick={detail.actions.onRerunSummary}
-        size='sm'
-        variant='outline'
-      >
-        <IconRefresh aria-hidden='true' size={15} stroke={1.75} />
-        Re-run summary
-      </Button>
+      <Menu
+        ariaLabel='Re-run summary'
+        icon={<IconRefresh aria-hidden='true' size={15} stroke={1.75} />}
+        items={detail.data.rerunItems.map((item) => ({
+          ...item,
+          disabled: item.disabled || detail.status.busy
+        }))}
+        label='Re-run summary'
+      />
       <Button
         aria-label='Delete recording'
         onClick={detail.actions.onAskDelete}

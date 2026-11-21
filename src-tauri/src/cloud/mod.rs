@@ -6,6 +6,9 @@ mod check_tests;
 pub(crate) mod cleanup;
 #[cfg(test)]
 mod cleanup_tests;
+pub(crate) mod followup;
+#[cfg(test)]
+mod followup_tests;
 pub(crate) mod summarize;
 #[cfg(test)]
 mod tests;

@@ -96,7 +96,12 @@ pub(super) fn run_cloud_summary_stage(
         base_url: settings.provider_base_url.clone(),
         model: settings.provider_model.clone(),
         api_key,
-        prompt: settings.summary_prompt.clone(),
+        prompt: crate::summary_templates::resolve_prompt(
+            &repository
+                .summary_template(&recording.id)
+                .unwrap_or_default(),
+            &settings.summary_prompt,
+        ),
     };
     let artifact_directory = PathBuf::from(&recording.artifact_directory);
     let output = match summarize_recording(&config, &artifact_directory) {

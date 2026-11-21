@@ -14,6 +14,8 @@ interface MenuProps {
   ariaLabel: string;
   class?: string;
   items: MenuItem[];
+  /** Icon of the labelled trigger (download by default). */
+  icon?: JSX.Element;
   /** Renders a labelled button trigger instead of the dots icon. */
   label?: string;
   restoreFocus?: boolean;
@@ -22,6 +24,7 @@ interface MenuProps {
 export const Menu = ({
   ariaLabel,
   class: classProp,
+  icon,
   items,
   label,
   restoreFocus = true
@@ -39,7 +42,7 @@ export const Menu = ({
         <IconDots aria-hidden='true' size={16} stroke={1.75} />
       ) : (
         <>
-          <IconDownload aria-hidden='true' size={15} stroke={1.75} />
+          {icon ?? <IconDownload aria-hidden='true' size={15} stroke={1.75} />}
           {label}
         </>
       )}

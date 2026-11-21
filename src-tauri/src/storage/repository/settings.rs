@@ -326,6 +326,18 @@ impl AppRepository {
         self.set_setting("diarizationRuntimeReady", &ready.to_string())
     }
 
+    pub(crate) fn summary_template(&self, recording_id: &str) -> rusqlite::Result<String> {
+        self.setting_value(&format!("summaryTemplate.{recording_id}"), "")
+    }
+
+    pub(crate) fn set_summary_template(
+        &mut self,
+        recording_id: &str,
+        template_id: &str,
+    ) -> rusqlite::Result<()> {
+        self.set_setting(&format!("summaryTemplate.{recording_id}"), template_id)
+    }
+
     pub(crate) fn set_setting(&mut self, key: &str, value: &str) -> rusqlite::Result<()> {
         self.connection.execute(
             "

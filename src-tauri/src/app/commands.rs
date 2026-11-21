@@ -11,6 +11,7 @@ pub(crate) mod search;
 pub(crate) mod settings;
 pub(crate) mod snapshot;
 pub(crate) mod speaker_labels;
+pub(crate) mod summary_tools;
 pub(crate) mod tray;
 pub(crate) mod uninstall;
 pub(crate) mod worker;

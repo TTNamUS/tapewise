@@ -1,5 +1,9 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import type { RecordingContent, TranscriptSearchHit } from '../../types/desktop';
+import type {
+  RecordingContent,
+  SummaryTemplateInfo,
+  TranscriptSearchHit
+} from '../../types/desktop';
 
 export const getRecordingContent = (recordingId: string) =>
   invoke<RecordingContent>('get_recording_content', { input: { recordingId } });
@@ -24,3 +28,8 @@ export const cleanupRecordingTranscript = (recordingId: string) =>
 
 export const searchTranscripts = (query: string) =>
   invoke<TranscriptSearchHit[]>('search_transcripts', { query });
+
+export const listSummaryTemplates = () => invoke<SummaryTemplateInfo[]>('list_summary_templates');
+
+export const generateFollowupEmail = (recordingId: string) =>
+  invoke<string>('generate_followup_email', { input: { recordingId } });

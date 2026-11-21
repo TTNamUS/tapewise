@@ -1,15 +1,54 @@
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
+import { Card } from '../../shared/ui/Card.view';
 import { Markdown } from '../../shared/ui/Markdown.view';
+import { SectionTitle } from '../../shared/ui/SectionTitle.view';
 import type { RecordingDetailModel } from '../hooks/useRecordingDetail.hook';
 
 interface SummaryViewProps {
   detail: RecordingDetailModel;
 }
 
+const FollowupEmail = ({ detail }: SummaryViewProps): JSX.Element => {
+  const { aiConfigured, followup } = detail.data;
+
+  return (
+    <section class='flex flex-col gap-3'>
+      <div class='flex items-center justify-between gap-3'>
+        <SectionTitle>Follow-up email</SectionTitle>
+        <Button
+          disabled={followup.loading || !aiConfigured}
+          onClick={detail.actions.onDraftFollowup}
+          size='sm'
+          title={aiConfigured ? undefined : 'Set an AI provider in Settings > AI first'}
+          variant='outline'
+        >
+          {followup.loading ? 'Drafting…' : followup.text === null ? 'Draft email' : 'Redraft'}
+        </Button>
+      </div>
+      {followup.error === null ? null : <p class='text-[13px] text-ember'>{followup.error}</p>}
+      {followup.text === null ? null : (
+        <Card class='flex flex-col gap-3 p-4'>
+          <p class='select-text whitespace-pre-wrap text-[14px] leading-relaxed'>{followup.text}</p>
+          <div class='flex items-center gap-2'>
+            <Button onClick={detail.actions.onCopyFollowup} size='sm' variant='primary'>
+              Copy email
+            </Button>
+          </div>
+        </Card>
+      )}
+    </section>
+  );
+};
+
 export const SummaryView = ({ detail }: SummaryViewProps): JSX.Element => {
   if (detail.data.summaryBlocks !== null) {
-    return <Markdown blocks={detail.data.summaryBlocks} onSeek={detail.actions.onSeekTimestamp} />;
+    return (
+      <div class='flex flex-col gap-8'>
+        <Markdown blocks={detail.data.summaryBlocks} onSeek={detail.actions.onSeekTimestamp} />
+        <FollowupEmail detail={detail} />
+      </div>
+    );
   }
 
   if (!detail.data.summaryEnabled) {

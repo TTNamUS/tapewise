@@ -8,6 +8,7 @@ mod domain;
 mod search;
 mod settings;
 mod storage;
+mod summary_templates;
 mod utils;
 mod worker;
 
@@ -117,6 +118,9 @@ pub fn run() {
             app::commands::settings::setup_speaker_labels,
             app::commands::cleanup::cleanup_recording_transcript,
             app::commands::search::search_transcripts,
+            app::commands::summary_tools::list_summary_templates,
+            app::commands::summary_tools::rerun_summary_with_template,
+            app::commands::summary_tools::generate_followup_email,
             app::commands::connection::check_cloud_connection,
             app::commands::export::write_text_export,
             app::commands::uninstall::uninstall_local_runtime,

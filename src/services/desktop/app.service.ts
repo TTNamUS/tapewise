@@ -89,3 +89,6 @@ export const writeDiagnosticLog = (input: DiagnosticLogInput) =>
 
 export const checkCloudConnection = (input: ConnectionCheckInput) =>
   invoke<ConnectionCheckResult>('check_cloud_connection', { input });
+
+export const rerunSummaryWithTemplate = (recordingId: string, templateId: string) =>
+  invoke<AppSnapshot>('rerun_summary_with_template', { input: { recordingId, templateId } });
