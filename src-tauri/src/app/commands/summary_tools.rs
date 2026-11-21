@@ -3,7 +3,10 @@ use tauri::Manager;
 use crate::cloud::chat::ChatEndpoint;
 use crate::cloud::followup::draft_followup;
 use crate::domain::types::*;
-use crate::summary_templates::{is_known_template, list_templates, SummaryTemplateInfo};
+use crate::summary_templates::{
+    is_known_template, list_templates, validated_template, SummaryTemplateInfo,
+    SummaryTemplateInput,
+};
 
 use super::pipeline::{emit_snapshot_update, spawn_pipeline_processing};
 
@@ -15,8 +18,67 @@ pub struct RerunWithTemplateInput {
 }
 
 #[tauri::command]
-pub fn list_summary_templates() -> Vec<SummaryTemplateInfo> {
-    list_templates()
+pub fn list_summary_templates(
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<Vec<SummaryTemplateInfo>, String> {
+    let repository = state.repository()?;
+    let settings = repository.settings().map_err(|error| error.to_string())?;
+
+    list_templates(&repository, &settings.summary_prompt)
+}
+
+#[tauri::command]
+pub fn save_summary_template(
+    input: SummaryTemplateInput,
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<Vec<SummaryTemplateInfo>, String> {
+    let template = validated_template(&input)?;
+    let mut repository = state.repository()?;
+
+    repository
+        .upsert_custom_template(&template)
+        .map_err(|error| error.to_string())?;
+
+    let settings = repository.settings().map_err(|error| error.to_string())?;
+
+    list_templates(&repository, &settings.summary_prompt)
+}
+
+#[tauri::command]
+pub fn delete_summary_template(
+    template_id: String,
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<Vec<SummaryTemplateInfo>, String> {
+    let mut repository = state.repository()?;
+
+    repository
+        .delete_custom_template(&template_id)
+        .map_err(|error| error.to_string())?;
+
+    let settings = repository.settings().map_err(|error| error.to_string())?;
+
+    list_templates(&repository, &settings.summary_prompt)
+}
+
+/// Template used for new recordings that have no template of their own.
+#[tauri::command]
+pub fn set_default_summary_template(
+    template_id: String,
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<Vec<SummaryTemplateInfo>, String> {
+    let mut repository = state.repository()?;
+
+    if !is_known_template(&repository, &template_id)? {
+        return Err(format!("Unknown summary template {template_id}"));
+    }
+
+    repository
+        .set_default_template_id(&template_id)
+        .map_err(|error| error.to_string())?;
+
+    let settings = repository.settings().map_err(|error| error.to_string())?;
+
+    list_templates(&repository, &settings.summary_prompt)
 }
 
 /// Re-runs the summary of one recording with a chosen template.
@@ -26,11 +88,11 @@ pub fn rerun_summary_with_template(
     input: RerunWithTemplateInput,
     state: tauri::State<'_, ActavocesState>,
 ) -> Result<AppSnapshot, String> {
-    if !is_known_template(&input.template_id) {
+    let mut repository = state.repository()?;
+
+    if !is_known_template(&repository, &input.template_id)? {
         return Err(format!("Unknown summary template {}", input.template_id));
     }
-
-    let mut repository = state.repository()?;
 
     repository
         .set_summary_template(&input.recording_id, &input.template_id)

@@ -1,9 +1,17 @@
 #[cfg(test)]
 mod tests;
 
-use serde::Serialize;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::storage::repository::{AppRepository, CustomTemplate};
 
 pub(crate) const GENERAL_TEMPLATE_ID: &str = "general";
+const CUSTOM_ID_PREFIX: &str = "custom-";
+const NAME_LIMIT: usize = 60;
+const DESCRIPTION_LIMIT: usize = 120;
+const PROMPT_LIMIT: usize = 4_000;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct BuiltInTemplate {
@@ -19,6 +27,18 @@ pub struct SummaryTemplateInfo {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) description: String,
+    pub(crate) prompt: String,
+    pub(crate) built_in: bool,
+    pub(crate) is_default: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SummaryTemplateInput {
+    pub(crate) id: Option<String>,
+    pub(crate) name: String,
+    pub(crate) description: String,
+    pub(crate) prompt: String,
 }
 
 /// `general` is not listed here: it always uses the prompt from Settings > AI.
@@ -55,31 +75,147 @@ const BUILT_IN: [BuiltInTemplate; 5] = [
     },
 ];
 
-pub(crate) fn list_templates() -> Vec<SummaryTemplateInfo> {
-    std::iter::once(SummaryTemplateInfo {
-        id: GENERAL_TEMPLATE_ID.to_owned(),
-        name: "General".to_owned(),
-        description: "Your own prompt from Settings > AI".to_owned(),
-    })
-    .chain(BUILT_IN.iter().map(|template| SummaryTemplateInfo {
-        id: template.id.to_owned(),
-        name: template.name.to_owned(),
-        description: template.description.to_owned(),
-    }))
-    .collect()
-}
+pub(crate) fn list_templates(
+    repository: &AppRepository,
+    general_prompt: &str,
+) -> Result<Vec<SummaryTemplateInfo>, String> {
+    let default_id = repository
+        .default_template_id()
+        .map_err(|error| error.to_string())?;
+    let info = |id: &str, name: &str, description: &str, prompt: &str, built_in: bool| {
+        SummaryTemplateInfo {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            description: description.to_owned(),
+            prompt: prompt.to_owned(),
+            built_in,
+            is_default: id == default_id,
+        }
+    };
+    let mut templates = vec![info(
+        GENERAL_TEMPLATE_ID,
+        "General",
+        "Your own prompt from Settings > AI",
+        general_prompt,
+        true,
+    )];
 
-pub(crate) fn is_known_template(template_id: &str) -> bool {
-    template_id == GENERAL_TEMPLATE_ID || BUILT_IN.iter().any(|template| template.id == template_id)
-}
-
-/// Unknown or empty ids fall back to the general prompt from Settings.
-pub(crate) fn resolve_prompt(template_id: &str, general_prompt: &str) -> String {
-    BUILT_IN
-        .iter()
-        .find(|template| template.id == template_id)
-        .map_or_else(
-            || general_prompt.to_owned(),
-            |template| template.prompt.to_owned(),
+    templates.extend(BUILT_IN.iter().map(|template| {
+        info(
+            template.id,
+            template.name,
+            template.description,
+            template.prompt,
+            true,
         )
+    }));
+    templates.extend(
+        repository
+            .custom_templates()
+            .map_err(|error| error.to_string())?
+            .iter()
+            .map(|template| {
+                info(
+                    &template.id,
+                    &template.name,
+                    &template.description,
+                    &template.prompt,
+                    false,
+                )
+            }),
+    );
+
+    Ok(templates)
+}
+
+/// A usable template id: general, a built-in, or an existing custom template.
+pub(crate) fn is_known_template(
+    repository: &AppRepository,
+    template_id: &str,
+) -> Result<bool, String> {
+    Ok(template_id == GENERAL_TEMPLATE_ID
+        || BUILT_IN.iter().any(|template| template.id == template_id)
+        || repository
+            .custom_template(template_id)
+            .map_err(|error| error.to_string())?
+            .is_some())
+}
+
+/// Picks the prompt for a recording: its own template, else the default
+/// template, else the general prompt. Unknown ids fall back to general.
+pub(crate) fn prompt_for_recording(
+    repository: &AppRepository,
+    recording_id: &str,
+    general_prompt: &str,
+) -> String {
+    let own = repository
+        .summary_template(recording_id)
+        .unwrap_or_default();
+    let template_id = match own.is_empty() {
+        true => repository.default_template_id().unwrap_or_default(),
+        false => own,
+    };
+
+    prompt_for_template(repository, &template_id, general_prompt)
+}
+
+pub(crate) fn prompt_for_template(
+    repository: &AppRepository,
+    template_id: &str,
+    general_prompt: &str,
+) -> String {
+    if let Some(built_in) = BUILT_IN.iter().find(|template| template.id == template_id) {
+        return built_in.prompt.to_owned();
+    }
+
+    repository
+        .custom_template(template_id)
+        .ok()
+        .flatten()
+        .map_or_else(|| general_prompt.to_owned(), |template| template.prompt)
+}
+
+pub(crate) fn validated_template(input: &SummaryTemplateInput) -> Result<CustomTemplate, String> {
+    let name = input.name.trim();
+    let prompt = input.prompt.trim();
+
+    if name.is_empty() || name.chars().count() > NAME_LIMIT {
+        return Err(format!(
+            "Template name is required (max {NAME_LIMIT} characters)"
+        ));
+    }
+
+    if prompt.is_empty() || prompt.chars().count() > PROMPT_LIMIT {
+        return Err(format!(
+            "Template prompt is required (max {PROMPT_LIMIT} characters)"
+        ));
+    }
+
+    let id = match input.id.as_deref() {
+        Some(id) if id.starts_with(CUSTOM_ID_PREFIX) => id.to_owned(),
+        Some(_) => {
+            return Err("Built-in templates cannot be edited, duplicate them instead".to_owned())
+        }
+        None => new_custom_id(),
+    };
+
+    Ok(CustomTemplate {
+        id,
+        name: name.to_owned(),
+        description: input
+            .description
+            .trim()
+            .chars()
+            .take(DESCRIPTION_LIMIT)
+            .collect(),
+        prompt: prompt.to_owned(),
+    })
+}
+
+fn new_custom_id() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos());
+
+    format!("{CUSTOM_ID_PREFIX}{nanos}")
 }

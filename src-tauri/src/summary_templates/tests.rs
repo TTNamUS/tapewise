@@ -1,33 +1,94 @@
 use super::*;
 
+fn repository(name: &str) -> AppRepository {
+    let path = std::env::temp_dir().join(format!(
+        "actavoces-templates-{name}-{}.db",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&path);
+
+    AppRepository::open(&path).expect("open repository")
+}
+
+fn input(id: Option<&str>, name: &str, prompt: &str) -> SummaryTemplateInput {
+    SummaryTemplateInput {
+        id: id.map(str::to_owned),
+        name: name.to_owned(),
+        description: " desc ".to_owned(),
+        prompt: prompt.to_owned(),
+    }
+}
+
 #[test]
-fn lists_general_first_then_built_ins_with_unique_ids() {
-    let templates = list_templates();
+fn lists_general_then_built_ins_then_custom_templates() {
+    let mut repository = repository("list");
+    let custom = validated_template(&input(None, "Retro", "Summarize the retro.")).unwrap();
+
+    repository.upsert_custom_template(&custom).unwrap();
+
+    let templates = list_templates(&repository, "my prompt").unwrap();
 
     assert_eq!(templates[0].id, GENERAL_TEMPLATE_ID);
-    assert_eq!(templates.len(), 6);
-
-    let mut ids: Vec<&str> = templates
-        .iter()
-        .map(|template| template.id.as_str())
-        .collect();
-
-    ids.sort_unstable();
-    ids.dedup();
-    assert_eq!(ids.len(), 6);
+    assert_eq!(templates[0].prompt, "my prompt");
+    assert_eq!(templates.len(), 7);
+    assert!(!templates[6].built_in);
+    assert!(templates[0].is_default);
 }
 
 #[test]
-fn resolves_built_in_prompts_and_falls_back_to_general() {
-    assert!(resolve_prompt("standup", "mine").contains("standup"));
-    assert_eq!(resolve_prompt("general", "mine"), "mine");
-    assert_eq!(resolve_prompt("", "mine"), "mine");
-    assert_eq!(resolve_prompt("deleted-template", "mine"), "mine");
+fn recording_prompt_prefers_own_template_then_default_then_general() {
+    let mut repository = repository("resolve");
+    let custom = validated_template(&input(None, "Retro", "Retro prompt")).unwrap();
+
+    repository.upsert_custom_template(&custom).unwrap();
+
+    assert_eq!(
+        prompt_for_recording(&repository, "r1", "general"),
+        "general"
+    );
+
+    repository.set_default_template_id(&custom.id).unwrap();
+    assert_eq!(
+        prompt_for_recording(&repository, "r1", "general"),
+        "Retro prompt"
+    );
+
+    repository.set_summary_template("r1", "standup").unwrap();
+    assert!(prompt_for_recording(&repository, "r1", "general").contains("standup"));
 }
 
 #[test]
-fn knows_only_listed_templates() {
-    assert!(is_known_template("general"));
-    assert!(is_known_template("interview"));
-    assert!(!is_known_template("nope"));
+fn deleting_the_default_template_resets_to_general_and_unknown_ids_fall_back() {
+    let mut repository = repository("delete");
+    let custom = validated_template(&input(None, "Retro", "Retro prompt")).unwrap();
+
+    repository.upsert_custom_template(&custom).unwrap();
+    repository.set_default_template_id(&custom.id).unwrap();
+    repository.set_summary_template("r1", &custom.id).unwrap();
+    repository.delete_custom_template(&custom.id).unwrap();
+
+    assert_eq!(
+        repository.default_template_id().unwrap(),
+        GENERAL_TEMPLATE_ID
+    );
+    assert_eq!(
+        prompt_for_recording(&repository, "r1", "general"),
+        "general"
+    );
+    assert!(!is_known_template(&repository, &custom.id).unwrap());
+    assert!(is_known_template(&repository, "interview").unwrap());
+}
+
+#[test]
+fn validation_trims_limits_and_protects_built_ins() {
+    let created = validated_template(&input(None, "  Retro  ", "  Body ")).unwrap();
+
+    assert!(created.id.starts_with("custom-"));
+    assert_eq!(created.name, "Retro");
+    assert_eq!(created.description, "desc");
+    assert_eq!(created.prompt, "Body");
+    assert!(validated_template(&input(None, "  ", "Body")).is_err());
+    assert!(validated_template(&input(None, "Name", " ")).is_err());
+    assert!(validated_template(&input(Some("standup"), "Name", "Body")).is_err());
+    assert!(validated_template(&input(Some("custom-1"), "Name", "Body")).is_ok());
 }

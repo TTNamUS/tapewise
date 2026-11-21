@@ -5,6 +5,12 @@ import { useSettingsPage } from '../components/settings/hooks/useSettingsPage.ho
 import { themeStore } from '../stores/theme.store';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('../services/desktop/recording-content.service', () => ({
+  listSummaryTemplates: vi.fn().mockResolvedValue([]),
+  saveSummaryTemplate: vi.fn(),
+  deleteSummaryTemplate: vi.fn(),
+  setDefaultSummaryTemplate: vi.fn()
+}));
 
 const navigateTo = vi.fn();
 const openPath = vi.fn();

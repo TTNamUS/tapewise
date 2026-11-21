@@ -85,8 +85,8 @@ beforeEach(() => {
   };
   vi.mocked(getRecordingContent).mockResolvedValue(content);
   vi.mocked(listSummaryTemplates).mockResolvedValue([
-    { id: 'general', name: 'General', description: '' },
-    { id: 'standup', name: 'Standup', description: '' }
+    { id: 'general', name: 'General', description: '', prompt: '', builtIn: true, isDefault: true },
+    { id: 'standup', name: 'Standup', description: '', prompt: '', builtIn: true, isDefault: false }
   ]);
   vi.mocked(useAppContext).mockImplementation(
     () =>

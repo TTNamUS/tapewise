@@ -96,10 +96,9 @@ pub(super) fn run_cloud_summary_stage(
         base_url: settings.provider_base_url.clone(),
         model: settings.provider_model.clone(),
         api_key,
-        prompt: crate::summary_templates::resolve_prompt(
-            &repository
-                .summary_template(&recording.id)
-                .unwrap_or_default(),
+        prompt: crate::summary_templates::prompt_for_recording(
+            repository,
+            &recording.id,
             &settings.summary_prompt,
         ),
     };

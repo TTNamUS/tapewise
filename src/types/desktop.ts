@@ -253,4 +253,14 @@ export interface SummaryTemplateInfo {
   id: string;
   name: string;
   description: string;
+  prompt: string;
+  builtIn: boolean;
+  isDefault: boolean;
+}
+
+export interface SummaryTemplateInput {
+  id: string | null;
+  name: string;
+  description: string;
+  prompt: string;
 }

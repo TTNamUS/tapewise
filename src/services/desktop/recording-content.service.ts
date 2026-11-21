@@ -2,6 +2,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type {
   RecordingContent,
   SummaryTemplateInfo,
+  SummaryTemplateInput,
   TranscriptSearchHit
 } from '../../types/desktop';
 
@@ -33,3 +34,12 @@ export const listSummaryTemplates = () => invoke<SummaryTemplateInfo[]>('list_su
 
 export const generateFollowupEmail = (recordingId: string) =>
   invoke<string>('generate_followup_email', { input: { recordingId } });
+
+export const saveSummaryTemplate = (input: SummaryTemplateInput) =>
+  invoke<SummaryTemplateInfo[]>('save_summary_template', { input });
+
+export const deleteSummaryTemplate = (templateId: string) =>
+  invoke<SummaryTemplateInfo[]>('delete_summary_template', { templateId });
+
+export const setDefaultSummaryTemplate = (templateId: string) =>
+  invoke<SummaryTemplateInfo[]>('set_default_summary_template', { templateId });

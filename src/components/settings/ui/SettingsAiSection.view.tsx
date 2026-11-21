@@ -7,6 +7,7 @@ import { Switch } from '../../shared/ui/Switch.view';
 import { Textarea } from '../../shared/ui/Textarea.view';
 import { useSettingsContext } from '../context/SettingsContext';
 import { ConnectionCheckRow } from './ConnectionCheckRow.view';
+import { SettingsTemplates } from './SettingsTemplates.view';
 
 export const SettingsAiSection = (): JSX.Element => {
   const { actions, data, status } = useSettingsContext();
@@ -70,6 +71,7 @@ export const SettingsAiSection = (): JSX.Element => {
           />
         </Card>
       ))}
+      <SettingsTemplates templates={data.summaryTemplates} />
     </div>
   );
 };

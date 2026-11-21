@@ -14,6 +14,7 @@ import {
   speakerLabelsInfo
 } from './settings.helpers';
 import { useConnectionCheck } from './useConnectionCheck.hook';
+import { useSummaryTemplates } from './useSummaryTemplates.hook';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'Match system' },
@@ -36,11 +37,13 @@ export const useSettingsPage = (sectionParam?: string) => {
   const draft = settings.draft.value;
   const validationErrors = app.data.settingsValidationErrors.value;
   const connectionChecks = useConnectionCheck(draft);
+  const summaryTemplates = useSummaryTemplates();
 
   return {
     data: {
       section,
       connectionChecks,
+      summaryTemplates,
       nav: SETTINGS_SECTIONS.map((item) => ({
         id: item.id,
         label: item.label,
