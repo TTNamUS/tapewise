@@ -84,3 +84,29 @@ export const recordingMeta = (recording: Recording): string => {
 
   return parts.filter((part) => part !== null).join(' · ');
 };
+
+export interface SnippetPart {
+  text: string;
+  match: boolean;
+}
+
+const MATCH_OPEN = '\uE000';
+const MATCH_CLOSE = '\uE001';
+
+/** Splits a backend snippet (matches wrapped in private-use markers) into parts. */
+export const splitSnippet = (snippet: string): SnippetPart[] =>
+  snippet
+    .split(MATCH_OPEN)
+    .flatMap((chunk, index) => {
+      if (index === 0) {
+        return [{ text: chunk, match: false }];
+      }
+
+      const [matched, ...rest] = chunk.split(MATCH_CLOSE);
+
+      return [
+        { text: matched, match: true },
+        { text: rest.join(MATCH_CLOSE), match: false }
+      ];
+    })
+    .filter((part) => part.text !== '');

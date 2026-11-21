@@ -5,6 +5,7 @@ mod cloud;
 mod diagnostics;
 mod diarization;
 mod domain;
+mod search;
 mod settings;
 mod storage;
 mod utils;
@@ -115,6 +116,7 @@ pub fn run() {
             app::commands::settings::skip_diarization_setup,
             app::commands::settings::setup_speaker_labels,
             app::commands::cleanup::cleanup_recording_transcript,
+            app::commands::search::search_transcripts,
             app::commands::connection::check_cloud_connection,
             app::commands::export::write_text_export,
             app::commands::uninstall::uninstall_local_runtime,

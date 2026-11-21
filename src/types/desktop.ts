@@ -240,3 +240,11 @@ export interface ConnectionCheckResult {
   ok: boolean;
   message: string;
 }
+
+export interface TranscriptSearchHit {
+  recordingId: string;
+  title: string;
+  startSeconds: number;
+  speaker: string;
+  snippet: string;
+}

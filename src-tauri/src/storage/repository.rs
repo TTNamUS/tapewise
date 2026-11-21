@@ -2,7 +2,10 @@ mod jobs;
 mod queries;
 mod recordings;
 mod runtime;
+mod search;
 mod settings;
+
+pub(crate) use search::{IndexLine, TranscriptSearchHit};
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -135,6 +138,7 @@ impl AppRepository {
             "dependency",
             "ALTER TABLE models ADD COLUMN dependency TEXT NOT NULL DEFAULT 'faster-whisper'",
         )?;
+        self.ensure_search_schema()?;
         self.remove_alignment_stage()
     }
 

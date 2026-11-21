@@ -579,7 +579,17 @@ pub(super) fn mark_stage_complete(
         .and_then(|()| {
             repository.append_event(recording_id, stage, PipelineStageStatus::Complete, message)
         })
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+
+    if matches!(
+        stage,
+        PipelineStageId::Transcription | PipelineStageId::Diarization
+    ) {
+        // Search is best-effort: a failed index must never fail the pipeline.
+        let _ = crate::search::reindex_recording(repository, recording_id);
+    }
+
+    Ok(())
 }
 
 fn mark_stage_needs_setup(

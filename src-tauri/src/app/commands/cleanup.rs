@@ -48,10 +48,9 @@ pub async fn cleanup_recording_transcript(
         };
 
         let changed = cleanup_transcript(&chat, &artifact_directory, &context)?;
-        let snapshot = state
-            .repository()?
-            .snapshot()
-            .map_err(|error| error.to_string())?;
+        let mut repository = state.repository()?;
+        let _ = crate::search::reindex_recording(&mut repository, &input.recording_id);
+        let snapshot = repository.snapshot().map_err(|error| error.to_string())?;
 
         emit_snapshot_update(&app, &snapshot);
 

@@ -3,7 +3,8 @@ import {
   filterRecordings,
   groupRecordingsByDay,
   recordingMeta,
-  recordingRowStatus
+  recordingRowStatus,
+  splitSnippet
 } from '../components/library/hooks/library.helpers';
 import type { Recording } from '../types/desktop';
 
@@ -110,5 +111,20 @@ describe('recordingMeta', () => {
         captureErrors: [{ source: 'system', message: 'x' }]
       })
     ).toBe('2 speakers · summary · capture issue');
+  });
+});
+
+describe('splitSnippet', () => {
+  it('splits marked matches from surrounding text', () => {
+    expect(splitSnippet('bàn về \uE000kế hoạch\uE001 năm sau')).toEqual([
+      { text: 'bàn về ', match: false },
+      { text: 'kế hoạch', match: true },
+      { text: ' năm sau', match: false }
+    ]);
+  });
+
+  it('returns plain text when nothing matched', () => {
+    expect(splitSnippet('no marks')).toEqual([{ text: 'no marks', match: false }]);
+    expect(splitSnippet('')).toEqual([]);
   });
 });

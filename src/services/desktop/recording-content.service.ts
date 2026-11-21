@@ -1,5 +1,5 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import type { RecordingContent } from '../../types/desktop';
+import type { RecordingContent, TranscriptSearchHit } from '../../types/desktop';
 
 export const getRecordingContent = (recordingId: string) =>
   invoke<RecordingContent>('get_recording_content', { input: { recordingId } });
@@ -21,3 +21,6 @@ export const audioSourceUrl = (audioPath: string | null): string | null => {
 
 export const cleanupRecordingTranscript = (recordingId: string) =>
   invoke<number>('cleanup_recording_transcript', { input: { recordingId } });
+
+export const searchTranscripts = (query: string) =>
+  invoke<TranscriptSearchHit[]>('search_transcripts', { query });

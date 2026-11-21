@@ -10,6 +10,7 @@ import { SectionTitle } from '../../shared/ui/SectionTitle.view';
 import type { LibraryModel } from '../hooks/useLibrary.hook';
 import { NowProcessingCard } from './NowProcessingCard.view';
 import { RecordingRow } from './RecordingRow.view';
+import { TranscriptMatchRow } from './TranscriptMatchRow.view';
 
 interface LibraryViewProps {
   library: LibraryModel;
@@ -31,7 +32,7 @@ export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
               aria-label='Search recordings'
               class='w-full pl-9'
               onInput={library.actions.onSearchInput}
-              placeholder='Search titles'
+              placeholder='Search titles and transcripts'
               value={library.data.query}
             />
           </div>
@@ -71,6 +72,15 @@ export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
     {library.status.noResults ? (
       <p class='py-12 text-center text-ink-2'>No recordings match this search.</p>
     ) : null}
+
+    {library.data.transcriptMatches.length === 0 ? null : (
+      <section class='flex flex-col gap-1'>
+        <SectionTitle class='px-3 pb-2'>In transcripts</SectionTitle>
+        {library.data.transcriptMatches.map((match) => (
+          <TranscriptMatchRow key={match.recordingId} match={match} />
+        ))}
+      </section>
+    )}
 
     {library.data.groups.map((group) => (
       <section class='flex flex-col gap-1' key={group.label}>

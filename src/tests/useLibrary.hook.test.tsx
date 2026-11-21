@@ -1,10 +1,14 @@
-import { act, renderHook } from '@testing-library/preact';
+import { act, renderHook, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppContext } from '../components/app-shell/context/AppContext';
 import { useLibrary } from '../components/library/hooks/useLibrary.hook';
+import { searchTranscripts } from '../services/desktop/recording-content.service';
 import type { Recording } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('../services/desktop/recording-content.service', () => ({
+  searchTranscripts: vi.fn().mockResolvedValue([])
+}));
 
 const make = (id: string, title: string, status: Recording['status'] = 'complete'): Recording => ({
   id,
@@ -72,6 +76,29 @@ describe('useLibrary', () => {
 
     act(() => result.current.actions.onSearchInput({ currentTarget: { value: 'zzz' } } as never));
     expect(result.current.status.noResults).toBe(true);
+  });
+
+  it('searches transcripts after typing and groups hits by recording', async () => {
+    vi.mocked(searchTranscripts).mockResolvedValue([
+      {
+        recordingId: 'a',
+        title: 'Weekly sync',
+        startSeconds: 65,
+        speaker: 'Alex',
+        snippet: 'budget \uE000plan\uE001 ready'
+      }
+    ]);
+    const { result } = renderHook(() => useLibrary());
+
+    act(() => result.current.actions.onSearchInput({ currentTarget: { value: 'plan' } } as never));
+
+    await waitFor(() => expect(result.current.data.transcriptMatches).toHaveLength(1));
+    expect(searchTranscripts).toHaveBeenCalledWith('plan');
+    expect(result.current.data.transcriptMatches[0].lines[0].parts[1]).toEqual({
+      text: 'plan',
+      match: true
+    });
+    expect(result.current.status.noResults).toBe(false);
   });
 
   it('shows the in-flight recording in the now-processing card', () => {

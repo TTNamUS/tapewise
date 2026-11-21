@@ -7,6 +7,7 @@ pub(crate) mod overlay;
 pub(crate) mod pipeline;
 pub(crate) mod pipeline_cloud;
 pub(crate) mod recordings;
+pub(crate) mod search;
 pub(crate) mod settings;
 pub(crate) mod snapshot;
 pub(crate) mod speaker_labels;

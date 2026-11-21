@@ -1,6 +1,8 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
-import type { Recording } from '../../../types/desktop';
+import { useEffect } from 'preact/hooks';
+import { searchTranscripts } from '../../../services/desktop/recording-content.service';
+import type { Recording, TranscriptSearchHit } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { recordingPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
@@ -15,12 +17,47 @@ import {
   filterRecordings,
   groupRecordingsByDay,
   recordingMeta,
-  recordingRowStatus
+  recordingRowStatus,
+  splitSnippet
 } from './library.helpers';
+
+const SEARCH_DEBOUNCE_MS = 250;
+const MIN_SEARCH_LENGTH = 2;
 
 export const useLibrary = () => {
   const app = useAppContext();
   const query = useSignal('');
+  const transcriptHits = useSignal<TranscriptSearchHit[]>([]);
+  const searchText = query.value.trim();
+
+  useEffect(() => {
+    if (searchText.length < MIN_SEARCH_LENGTH) {
+      transcriptHits.value = [];
+
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      searchTranscripts(searchText)
+        .then((hits) => {
+          if (!cancelled) {
+            transcriptHits.value = hits;
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            transcriptHits.value = [];
+          }
+        });
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [searchText]);
+
   const deleteTarget = useSignal<Recording | null>(null);
   const renameId = useSignal<string | null>(null);
   const renameDraft = useSignal('');
@@ -99,11 +136,27 @@ export const useLibrary = () => {
   const processing =
     all.find((recording) => recordingRowStatus(recording) === 'processing') ?? null;
   const count = all.length;
+  const hitGroups = new Map<string, TranscriptSearchHit[]>();
+
+  for (const hit of searchText.length < MIN_SEARCH_LENGTH ? [] : transcriptHits.value) {
+    hitGroups.set(hit.recordingId, [...(hitGroups.get(hit.recordingId) ?? []), hit]);
+  }
 
   return {
     data: {
       query: query.value,
       subtitle: `${count} ${count === 1 ? 'recording' : 'recordings'}, all on this computer.`,
+      transcriptMatches: [...hitGroups.entries()].map(([recordingId, hits]) => ({
+        recordingId,
+        title: hits[0].title,
+        onOpen: () => app.navigation.navigateTo(recordingPath(recordingId)),
+        lines: hits.map((hit) => ({
+          key: `${hit.startSeconds}-${hit.snippet}`,
+          timeLabel: formatClock(hit.startSeconds),
+          speaker: hit.speaker,
+          parts: splitSnippet(hit.snippet)
+        }))
+      })),
       groups: groupRecordingsByDay(visible, Date.now()).map((group) => ({
         label: group.label,
         rows: group.recordings.map(row)
@@ -127,7 +180,7 @@ export const useLibrary = () => {
     },
     status: {
       isEmpty: count === 0,
-      noResults: count > 0 && visible.length === 0,
+      noResults: count > 0 && visible.length === 0 && hitGroups.size === 0,
       busy,
       hotkey: app.data.displayHotkey(snapshot.settings.hotkey),
       isRecording: app.status.isRecording.value
