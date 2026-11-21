@@ -30,7 +30,12 @@ import {
   recordingPipelineStatus,
   recordingProgress
 } from '../../recordings/hooks/recording.helpers';
-import { activeUtteranceIndex, groupUtterances, speakerColorClass } from './transcript.helpers';
+import {
+  activeUtteranceIndex,
+  groupUtterances,
+  speakerColorClass,
+  talkTimeShares
+} from './transcript.helpers';
 import { useAudioPlayer } from './useAudioPlayer.hook';
 
 export type DetailTab = 'transcript' | 'summary';
@@ -241,6 +246,13 @@ export const useRecordingDetail = (id: string) => {
           speakerEdit.value = { name, draft: name };
         },
         draft: speakerEdit.value?.name === name ? speakerEdit.value.draft : null
+      })),
+      talkTime: talkTimeShares(utterances).map((share) => ({
+        speaker: share.speaker,
+        colorClass: speakerColorClass(speakers, share.speaker),
+        percentLabel: `${Math.round(share.percent)}%`,
+        durationLabel: formatClock(share.seconds),
+        percent: share.percent
       })),
       groups: groupUtterances(utterances).map((group) => ({
         speaker: group.speaker,

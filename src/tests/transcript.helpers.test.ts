@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   activeUtteranceIndex,
   groupUtterances,
-  speakerColorClass
+  speakerColorClass,
+  talkTimeShares
 } from '../components/recording-detail/hooks/transcript.helpers';
 import type { Utterance } from '../types/desktop';
 
@@ -50,5 +51,21 @@ describe('speakerColorClass', () => {
     expect(speakerColorClass(order, 'a')).toBe('bg-speaker-1');
     expect(speakerColorClass(order, 'g')).toBe('bg-speaker-1');
     expect(speakerColorClass(order, 'zzz')).toBe('bg-speaker-1');
+  });
+});
+
+describe('talkTimeShares', () => {
+  it('splits speaking time by speaker, largest first', () => {
+    const shares = talkTimeShares(utterances);
+
+    expect(shares.map((share) => share.speaker)).toEqual(['Alex', 'Priya']);
+    expect(shares[0].seconds).toBe(11);
+    expect(shares[0].percent).toBeCloseTo(78.57, 1);
+    expect(shares[1].percent).toBeCloseTo(21.43, 1);
+  });
+
+  it('is empty without speaking time', () => {
+    expect(talkTimeShares([])).toEqual([]);
+    expect(talkTimeShares([{ speaker: 'A', start: 3, end: 3, text: '' }])).toEqual([]);
   });
 });

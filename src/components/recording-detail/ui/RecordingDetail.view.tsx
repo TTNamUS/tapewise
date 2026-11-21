@@ -13,6 +13,7 @@ import { RecordingHeader } from './RecordingHeader.view';
 import { SpeakerChips } from './SpeakerChips.view';
 import { SpeakersPanel } from './SpeakersPanel.view';
 import { SummaryView } from './SummaryView.view';
+import { TalkTimeBar } from './TalkTimeBar.view';
 import { TranscriptView } from './TranscriptView.view';
 
 interface RecordingDetailViewProps {
@@ -48,6 +49,7 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
       <>
         <RecordingHeader detail={detail} title={detail.data.recording.title} />
         <SpeakerChips detail={detail} />
+        <TalkTimeBar detail={detail} />
 
         {detail.data.recording.captureErrors.map((error) => (
           <p

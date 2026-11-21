@@ -57,3 +57,31 @@ export const speakerColorClass = (speakers: string[], speaker: string): string =
 
   return SPEAKER_CLASSES[position % SPEAKER_CLASSES.length];
 };
+
+export interface TalkTimeShare {
+  speaker: string;
+  seconds: number;
+  percent: number;
+}
+
+/** Share of total speaking time per speaker, largest first. */
+export const talkTimeShares = (utterances: Utterance[]): TalkTimeShare[] => {
+  const totals = new Map<string, number>();
+
+  for (const utterance of utterances) {
+    totals.set(
+      utterance.speaker,
+      (totals.get(utterance.speaker) ?? 0) + Math.max(0, utterance.end - utterance.start)
+    );
+  }
+
+  const total = [...totals.values()].reduce((sum, seconds) => sum + seconds, 0);
+
+  if (total === 0) {
+    return [];
+  }
+
+  return [...totals.entries()]
+    .map(([speaker, seconds]) => ({ speaker, seconds, percent: (seconds / total) * 100 }))
+    .sort((left, right) => right.seconds - left.seconds);
+};
