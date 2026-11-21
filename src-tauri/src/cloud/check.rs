@@ -32,28 +32,59 @@ impl ConnectionCheck {
 /// Probes an OpenAI-compatible server with `GET {base}/models`: reachability,
 /// API key validity and (when the server lists models) model availability.
 pub(crate) fn check_connection(base_url: &str, model: &str, api_key: &str) -> ConnectionCheck {
+    send_probe(base_url, api_key, "models", false)
+        .map(|(status, body)| interpret_models_response(status, &body, model))
+        .unwrap_or_else(|failure| failure)
+}
+
+/// Probes the real `POST {base}/audio/transcriptions` route with an empty body.
+/// Servers answer 4xx validation errors when the route exists, 404 when the
+/// base URL is wrong, and 401/403 when the key is rejected. Many speech
+/// servers (e.g. sherpa-onnx wrappers) have no `/models` route at all.
+pub(crate) fn check_transcription_connection(base_url: &str, api_key: &str) -> ConnectionCheck {
+    send_probe(base_url, api_key, "audio/transcriptions", true)
+        .map(|(status, _)| interpret_transcription_probe(status))
+        .unwrap_or_else(|failure| failure)
+}
+
+fn send_probe(
+    base_url: &str,
+    api_key: &str,
+    path: &str,
+    post: bool,
+) -> Result<(u16, String), ConnectionCheck> {
     if base_url.trim().is_empty() {
-        return ConnectionCheck::failed("Base URL is required");
+        return Err(ConnectionCheck::failed("Base URL is required"));
     }
 
-    let client = match reqwest::blocking::Client::builder()
+    let client = reqwest::blocking::Client::builder()
         .timeout(CHECK_TIMEOUT)
         .build()
-    {
-        Ok(client) => client,
-        Err(error) => return ConnectionCheck::failed(error.to_string()),
+        .map_err(|error| ConnectionCheck::failed(error.to_string()))?;
+    let url = endpoint(base_url, path);
+    let request = match post {
+        true => client.post(&url),
+        false => client.get(&url),
     };
-    let url = endpoint(base_url, "models");
-    let response = match authorized(client.get(&url), api_key).send() {
-        Ok(response) => response,
-        Err(error) => {
-            return ConnectionCheck::failed(format!("Cannot reach {}: {error}", base_url.trim()));
-        }
-    };
-    let status = response.status();
-    let body = response.text().unwrap_or_default();
+    let response = authorized(request, api_key).send().map_err(|error| {
+        ConnectionCheck::failed(format!("Cannot reach {}: {error}", base_url.trim()))
+    })?;
+    let status = response.status().as_u16();
 
-    interpret_models_response(status.as_u16(), &body, model)
+    Ok((status, response.text().unwrap_or_default()))
+}
+
+pub(crate) fn interpret_transcription_probe(status: u16) -> ConnectionCheck {
+    match status {
+        401 | 403 => ConnectionCheck::failed(format!("API key rejected (HTTP {status})")),
+        404 | 405 => ConnectionCheck::failed(format!(
+            "Transcription endpoint not found (HTTP {status}). Check the Base URL, it usually ends with /v1"
+        )),
+        200..=299 | 400 | 415 | 422 => {
+            ConnectionCheck::ok("Transcription endpoint reachable (model is not verified)")
+        }
+        _ => ConnectionCheck::failed(format!("Server answered HTTP {status}")),
+    }
 }
 
 pub(crate) fn interpret_models_response(status: u16, body: &str, model: &str) -> ConnectionCheck {
@@ -69,8 +100,8 @@ pub(crate) fn interpret_models_response(status: u16, body: &str, model: &str) ->
             )),
             None => ConnectionCheck::ok("Connected (server does not list models)"),
         },
-        404 | 405 => ConnectionCheck::ok(format!(
-            "Server reachable (HTTP {status}); it does not list models, so the key and model are unverified"
+        404 | 405 => ConnectionCheck::failed(format!(
+            "Models endpoint not found (HTTP {status}). Check the Base URL, it usually ends with /v1"
         )),
         _ => ConnectionCheck::failed(format!("Server answered HTTP {status}")),
     }

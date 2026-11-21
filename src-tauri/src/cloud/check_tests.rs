@@ -1,4 +1,4 @@
-use crate::cloud::check::interpret_models_response;
+use crate::cloud::check::{interpret_models_response, interpret_transcription_probe};
 
 #[test]
 fn models_response_accepts_listed_model() {
@@ -30,8 +30,24 @@ fn models_response_flags_rejected_key() {
 }
 
 #[test]
-fn models_response_tolerates_servers_without_model_list() {
-    assert!(interpret_models_response(404, "", "x").ok);
+fn models_response_tolerates_unparsable_list_but_flags_wrong_url() {
     assert!(interpret_models_response(200, "not json", "x").ok);
+    assert!(!interpret_models_response(404, "", "x").ok);
     assert!(!interpret_models_response(500, "", "x").ok);
+}
+
+#[test]
+fn transcription_probe_treats_validation_errors_as_reachable() {
+    assert!(interpret_transcription_probe(422).ok);
+    assert!(interpret_transcription_probe(400).ok);
+}
+
+#[test]
+fn transcription_probe_flags_wrong_base_url_and_bad_key() {
+    let missing = interpret_transcription_probe(404);
+
+    assert!(!missing.ok);
+    assert!(missing.message.contains("/v1"));
+    assert!(!interpret_transcription_probe(401).ok);
+    assert!(!interpret_transcription_probe(503).ok);
 }

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use tauri::Manager;
 
-use crate::cloud::check::{check_connection, ConnectionCheck};
+use crate::cloud::check::{check_connection, check_transcription_connection, ConnectionCheck};
 use crate::domain::types::ActavocesState;
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -32,7 +32,12 @@ pub async fn check_cloud_connection(
             typed => typed.to_owned(),
         };
 
-        Ok(check_connection(&input.base_url, &input.model, &api_key))
+        Ok(match input.target {
+            ConnectionTarget::Transcription => {
+                check_transcription_connection(&input.base_url, &api_key)
+            }
+            ConnectionTarget::Llm => check_connection(&input.base_url, &input.model, &api_key),
+        })
     })
     .await
     .map_err(|error| format!("Connection check task failed: {error}"))?
