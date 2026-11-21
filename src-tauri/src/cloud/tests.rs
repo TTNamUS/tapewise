@@ -1,11 +1,11 @@
 use serde_json::json;
 
-use crate::cloud::audio::{chunk_samples, AudioChunk};
+use crate::cloud::audio::{chunk_at, AudioChunk};
 use crate::cloud::endpoint;
 use crate::cloud::summarize::parse_summary_reply;
 use crate::cloud::transcribe::{
-    append_response, prompt_from_context, render_raw_transcript, supports_timestamps,
-    CloudTranscript,
+    append_response, has_timestamps, prompt_from_context, render_raw_transcript,
+    supports_timestamps, CloudTranscript,
 };
 
 fn chunk(offset_seconds: f64) -> AudioChunk {
@@ -25,13 +25,39 @@ fn endpoint_joins_base_url_without_double_slash() {
 }
 
 #[test]
-fn chunk_samples_splits_long_audio_with_offsets() {
+fn chunk_at_covers_all_audio_with_contiguous_offsets() {
     let samples = vec![0.0_f32; 16_000 * 650];
-    let chunks = chunk_samples(&samples).expect("chunks");
+    let (first, end) = chunk_at(&samples, 0, 600).expect("first");
+    let (second, last) = chunk_at(&samples, end, 600).expect("second");
 
-    assert_eq!(chunks.len(), 2);
-    assert_eq!(chunks[1].offset_seconds, 600.0);
-    assert_eq!(chunks[1].duration_seconds, 50.0);
+    assert_eq!(first.offset_seconds, 0.0);
+    assert!(first.duration_seconds > 595.0 && first.duration_seconds <= 600.0);
+    assert_eq!(second.offset_seconds, end as f64 / 16_000.0);
+    assert_eq!(last, samples.len());
+}
+
+#[test]
+fn chunk_at_cuts_in_the_quietest_spot_near_the_window_end() {
+    let mut samples = vec![0.5_f32; 16_000 * 40];
+
+    for sample in &mut samples[16_000 * 27..16_000 * 28] {
+        *sample = 0.0;
+    }
+    let (chunk, end) = chunk_at(&samples, 0, 30).expect("chunk");
+
+    assert!((27 * 16_000..28 * 16_000).contains(&end));
+    assert!(chunk.duration_seconds > 27.0 && chunk.duration_seconds < 28.0);
+}
+
+#[test]
+fn has_timestamps_requires_usable_segments() {
+    assert!(has_timestamps(
+        &json!({ "segments": [{ "start": 0.0, "end": 1.0, "text": "xin chào" }] })
+    ));
+    assert!(!has_timestamps(
+        &json!({ "text": "xin chào", "language": "vi" })
+    ));
+    assert!(!has_timestamps(&json!({ "segments": [] })));
 }
 
 #[test]

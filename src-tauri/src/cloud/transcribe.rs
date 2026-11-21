@@ -5,9 +5,9 @@ use reqwest::blocking::multipart::{Form, Part};
 use serde_json::Value;
 
 use crate::artifacts::{meta_directory, raw_segments_path, raw_transcript_path, raw_words_path};
-use crate::cloud::audio::{audio_chunks, AudioChunk};
+use crate::cloud::audio::{chunk_at, AudioChunk, FINE_WINDOW_SECONDS, LONG_WINDOW_SECONDS};
 use crate::cloud::{authorized, endpoint, http_client, read_json_response};
-use crate::diarization::{TranscriptSegment, TranscriptWord};
+use crate::diarization::{load_mono_16k_samples, TranscriptSegment, TranscriptWord};
 
 const PROMPT_CHAR_LIMIT: usize = 800;
 
@@ -45,15 +45,40 @@ pub(crate) fn transcribe_audio(
     }
 
     let client = http_client()?;
+    let samples = load_mono_16k_samples(audio_path)?;
     let mut transcript = CloudTranscript::default();
+    let mut window = LONG_WINDOW_SECONDS;
+    let mut start = 0;
 
-    for chunk in audio_chunks(audio_path)? {
+    while start < samples.len() {
+        let (chunk, end) = chunk_at(&samples, start, window)?;
         let response = request_chunk(&client, config, &chunk)?;
 
+        if window == LONG_WINDOW_SECONDS
+            && !has_timestamps(&response)
+            && chunk.duration_seconds > (FINE_WINDOW_SECONDS * 2) as f64
+        {
+            // Text-only server: redo this stretch in short windows for timestamps.
+            window = FINE_WINDOW_SECONDS;
+            continue;
+        }
+
         append_response(&mut transcript, &response, &chunk);
+        start = end;
     }
 
     Ok(transcript)
+}
+
+pub(crate) fn has_timestamps(response: &Value) -> bool {
+    response
+        .get("segments")
+        .and_then(Value::as_array)
+        .is_some_and(|segments| {
+            segments
+                .iter()
+                .any(|segment| segment_from_value(segment).is_some())
+        })
 }
 
 fn request_chunk(
