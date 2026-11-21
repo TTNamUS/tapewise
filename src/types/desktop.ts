@@ -255,6 +255,7 @@ export interface SummaryTemplateInfo {
   description: string;
   prompt: string;
   builtIn: boolean;
+  modified: boolean;
   isDefault: boolean;
 }
 

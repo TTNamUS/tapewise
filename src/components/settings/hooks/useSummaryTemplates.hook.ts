@@ -23,6 +23,7 @@ type FieldElement = HTMLInputElement | HTMLTextAreaElement;
 export const useSummaryTemplates = () => {
   const templates = useSignal<SummaryTemplateInfo[]>([]);
   const draft = useSignal<TemplateDraft | null>(null);
+  const viewingId = useSignal<string | null>(null);
   const busy = useSignal(false);
   const error = useSignal<string | null>(null);
 
@@ -68,20 +69,27 @@ export const useSummaryTemplates = () => {
         name: template.name,
         description: template.description,
         builtIn: template.builtIn,
+        modified: template.modified,
         isDefault: template.isDefault,
+        prompt: template.prompt,
+        isViewing: viewingId.value === template.id,
+        onToggleView: () => {
+          viewingId.value = viewingId.value === template.id ? null : template.id;
+        },
         onSetDefault: () => {
           void run(() => setDefaultSummaryTemplate(template.id));
         },
-        onEdit: template.builtIn
-          ? null
-          : () => {
-              draft.value = {
-                id: template.id,
-                name: template.name,
-                description: template.description,
-                prompt: template.prompt
-              };
-            },
+        onEdit:
+          template.id === 'general'
+            ? null
+            : () => {
+                draft.value = {
+                  id: template.id,
+                  name: template.name,
+                  description: template.description,
+                  prompt: template.prompt
+                };
+              },
         onDuplicate: () => {
           draft.value = {
             id: null,
@@ -94,7 +102,13 @@ export const useSummaryTemplates = () => {
           ? null
           : () => {
               void run(() => deleteSummaryTemplate(template.id));
-            }
+            },
+        onReset:
+          template.builtIn && template.modified
+            ? () => {
+                void run(() => deleteSummaryTemplate(template.id));
+              }
+            : null
       })),
       draft: draft.value,
       error: error.value

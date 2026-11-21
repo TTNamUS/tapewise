@@ -25,51 +25,83 @@ export const SettingsTemplates = ({ templates }: SettingsTemplatesProps): JSX.El
       <Card class='px-5'>
         {data.templates.map((template) => (
           <div
-            class='flex items-center justify-between gap-4 border-line border-b py-3 last:border-b-0'
+            class='flex flex-col gap-3 border-line border-b py-3 last:border-b-0'
             key={template.id}
           >
-            <div class='flex min-w-0 flex-col gap-0.5'>
-              <span class='flex items-center gap-2 font-medium text-sm'>
-                {template.name}
-                {template.isDefault ? <Badge tone='moss'>Default</Badge> : null}
-                {template.builtIn ? <Badge tone='neutral'>Built-in</Badge> : null}
-              </span>
-              <span class='truncate text-[13px] text-ink-2'>{template.description}</span>
+            <div class='flex items-center justify-between gap-4'>
+              <div class='flex min-w-0 flex-col gap-0.5'>
+                <span class='flex items-center gap-2 font-medium text-sm'>
+                  {template.name}
+                  {template.isDefault ? <Badge tone='moss'>Default</Badge> : null}
+                  {template.builtIn ? <Badge tone='neutral'>Built-in</Badge> : null}
+                  {template.modified ? <Badge tone='amber'>Edited</Badge> : null}
+                </span>
+                <span class='truncate text-[13px] text-ink-2'>{template.description}</span>
+              </div>
+              <div class='flex shrink-0 flex-wrap items-center justify-end gap-1'>
+                <Button onClick={template.onToggleView} size='sm' variant='ghost'>
+                  {template.isViewing ? 'Hide' : 'View'}
+                </Button>
+                {template.onEdit === null ? null : (
+                  <Button onClick={template.onEdit} size='sm' variant='ghost'>
+                    Edit
+                  </Button>
+                )}
+                <Button onClick={template.onDuplicate} size='sm' variant='ghost'>
+                  Duplicate
+                </Button>
+                {template.isDefault ? null : (
+                  <Button
+                    disabled={status.busy}
+                    onClick={template.onSetDefault}
+                    size='sm'
+                    variant='ghost'
+                  >
+                    Set default
+                  </Button>
+                )}
+                {template.onReset === null ? null : (
+                  <Button
+                    disabled={status.busy}
+                    onClick={() => {
+                      if (window.confirm(`Reset "${template.name}" to its original text?`)) {
+                        template.onReset?.();
+                      }
+                    }}
+                    size='sm'
+                    variant='ghost'
+                  >
+                    Reset
+                  </Button>
+                )}
+                {template.onDelete === null ? null : (
+                  <Button
+                    disabled={status.busy}
+                    onClick={() => {
+                      if (window.confirm(`Delete the template "${template.name}"?`)) {
+                        template.onDelete?.();
+                      }
+                    }}
+                    size='sm'
+                    variant='ghost'
+                  >
+                    Delete
+                  </Button>
+                )}
+              </div>
             </div>
-            <div class='flex shrink-0 items-center gap-1'>
-              {template.isDefault ? null : (
-                <Button
-                  disabled={status.busy}
-                  onClick={template.onSetDefault}
-                  size='sm'
-                  variant='ghost'
-                >
-                  Set default
-                </Button>
-              )}
-              {template.onEdit === null ? null : (
-                <Button onClick={template.onEdit} size='sm' variant='ghost'>
-                  Edit
-                </Button>
-              )}
-              <Button onClick={template.onDuplicate} size='sm' variant='ghost'>
-                Duplicate
-              </Button>
-              {template.onDelete === null ? null : (
-                <Button
-                  disabled={status.busy}
-                  onClick={() => {
-                    if (window.confirm(`Delete the template "${template.name}"?`)) {
-                      template.onDelete?.();
-                    }
-                  }}
-                  size='sm'
-                  variant='ghost'
-                >
-                  Delete
-                </Button>
-              )}
-            </div>
+            {template.isViewing ? (
+              <div class='flex flex-col gap-1'>
+                <p class='select-text whitespace-pre-wrap rounded-md bg-canvas-2 p-3 text-[13px] leading-relaxed'>
+                  {template.prompt}
+                </p>
+                {template.onEdit === null ? (
+                  <span class='text-[12px] text-ink-3'>
+                    Edit this one in the General prompt box below.
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ))}
       </Card>

@@ -29,6 +29,8 @@ pub struct SummaryTemplateInfo {
     pub(crate) description: String,
     pub(crate) prompt: String,
     pub(crate) built_in: bool,
+    /// A built-in template whose text was edited; it can be reset.
+    pub(crate) modified: bool,
     pub(crate) is_default: bool,
 }
 
@@ -84,6 +86,7 @@ pub(crate) fn list_templates(
         .map_err(|error| error.to_string())?;
     let info = |id: &str, name: &str, description: &str, prompt: &str, built_in: bool| {
         SummaryTemplateInfo {
+            modified: false,
             id: id.to_owned(),
             name: name.to_owned(),
             description: description.to_owned(),
@@ -100,20 +103,37 @@ pub(crate) fn list_templates(
         true,
     )];
 
-    templates.extend(BUILT_IN.iter().map(|template| {
-        info(
-            template.id,
-            template.name,
-            template.description,
-            template.prompt,
-            true,
-        )
-    }));
+    let stored = repository
+        .custom_templates()
+        .map_err(|error| error.to_string())?;
+
+    for template in &BUILT_IN {
+        let edited = stored.iter().find(|item| item.id == template.id);
+        let mut entry = match edited {
+            Some(edited) => info(
+                template.id,
+                &edited.name,
+                &edited.description,
+                &edited.prompt,
+                true,
+            ),
+            None => info(
+                template.id,
+                template.name,
+                template.description,
+                template.prompt,
+                true,
+            ),
+        };
+
+        entry.modified = edited.is_some();
+        templates.push(entry);
+    }
+
     templates.extend(
-        repository
-            .custom_templates()
-            .map_err(|error| error.to_string())?
+        stored
             .iter()
+            .filter(|template| template.id.starts_with(CUSTOM_ID_PREFIX))
             .map(|template| {
                 info(
                     &template.id,
@@ -164,15 +184,13 @@ pub(crate) fn prompt_for_template(
     template_id: &str,
     general_prompt: &str,
 ) -> String {
-    if let Some(built_in) = BUILT_IN.iter().find(|template| template.id == template_id) {
-        return built_in.prompt.to_owned();
-    }
+    let stored = repository.custom_template(template_id).ok().flatten();
 
-    repository
-        .custom_template(template_id)
-        .ok()
-        .flatten()
-        .map_or_else(|| general_prompt.to_owned(), |template| template.prompt)
+    match (stored, BUILT_IN.iter().find(|item| item.id == template_id)) {
+        (Some(edited), _) => edited.prompt,
+        (None, Some(built_in)) => built_in.prompt.to_owned(),
+        (None, None) => general_prompt.to_owned(),
+    }
 }
 
 pub(crate) fn validated_template(input: &SummaryTemplateInput) -> Result<CustomTemplate, String> {
@@ -192,10 +210,11 @@ pub(crate) fn validated_template(input: &SummaryTemplateInput) -> Result<CustomT
     }
 
     let id = match input.id.as_deref() {
-        Some(id) if id.starts_with(CUSTOM_ID_PREFIX) => id.to_owned(),
-        Some(_) => {
-            return Err("Built-in templates cannot be edited, duplicate them instead".to_owned())
+        Some(GENERAL_TEMPLATE_ID) => {
+            return Err("Edit the General prompt in the box above instead".to_owned())
         }
+        Some(id) if id.starts_with(CUSTOM_ID_PREFIX) || is_built_in(id) => id.to_owned(),
+        Some(_) => return Err("Unknown template".to_owned()),
         None => new_custom_id(),
     };
 
@@ -210,6 +229,10 @@ pub(crate) fn validated_template(input: &SummaryTemplateInput) -> Result<CustomT
             .collect(),
         prompt: prompt.to_owned(),
     })
+}
+
+fn is_built_in(id: &str) -> bool {
+    BUILT_IN.iter().any(|template| template.id == id)
 }
 
 fn new_custom_id() -> String {

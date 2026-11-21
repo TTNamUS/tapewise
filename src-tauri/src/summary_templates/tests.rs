@@ -89,6 +89,42 @@ fn validation_trims_limits_and_protects_built_ins() {
     assert_eq!(created.prompt, "Body");
     assert!(validated_template(&input(None, "  ", "Body")).is_err());
     assert!(validated_template(&input(None, "Name", " ")).is_err());
-    assert!(validated_template(&input(Some("standup"), "Name", "Body")).is_err());
+    assert!(validated_template(&input(Some("general"), "Name", "Body")).is_err());
+    assert!(validated_template(&input(Some("nope"), "Name", "Body")).is_err());
+    assert_eq!(
+        validated_template(&input(Some("standup"), "Name", "Body"))
+            .unwrap()
+            .id,
+        "standup"
+    );
     assert!(validated_template(&input(Some("custom-1"), "Name", "Body")).is_ok());
+}
+
+#[test]
+fn editing_a_built_in_overrides_it_and_deleting_the_override_resets_it() {
+    let mut repository = repository("override");
+    let edited = validated_template(&input(Some("standup"), "Daily", "My standup prompt")).unwrap();
+
+    repository.upsert_custom_template(&edited).unwrap();
+    repository.set_default_template_id("standup").unwrap();
+
+    let templates = list_templates(&repository, "g").unwrap();
+    let standup = templates.iter().find(|item| item.id == "standup").unwrap();
+
+    assert!(standup.built_in && standup.modified);
+    assert_eq!(standup.name, "Daily");
+    assert_eq!(templates.len(), 6);
+    assert_eq!(
+        prompt_for_template(&repository, "standup", "g"),
+        "My standup prompt"
+    );
+
+    repository.delete_custom_template("standup").unwrap();
+
+    let reset = list_templates(&repository, "g").unwrap();
+    let standup = reset.iter().find(|item| item.id == "standup").unwrap();
+
+    assert!(!standup.modified);
+    assert_eq!(standup.name, "Standup");
+    assert_eq!(repository.default_template_id().unwrap(), "standup");
 }

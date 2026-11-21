@@ -72,12 +72,13 @@ impl AppRepository {
         Ok(())
     }
 
-    /// Removes a custom template and resets the default if it pointed at it.
+    /// Removes a custom template (and resets the default if it pointed at it),
+    /// or resets an edited built-in template to its original text.
     pub(crate) fn delete_custom_template(&mut self, id: &str) -> rusqlite::Result<()> {
         self.connection
             .execute("DELETE FROM summary_templates WHERE id = ?1", params![id])?;
 
-        if self.default_template_id()? == id {
+        if id.starts_with("custom-") && self.default_template_id()? == id {
             self.set_setting(DEFAULT_TEMPLATE_SETTING, "general")?;
         }
 

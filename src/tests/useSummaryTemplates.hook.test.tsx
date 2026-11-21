@@ -22,6 +22,7 @@ const general: SummaryTemplateInfo = {
   description: '',
   prompt: 'mine',
   builtIn: true,
+  modified: false,
   isDefault: true
 };
 const retro: SummaryTemplateInfo = {
@@ -30,6 +31,7 @@ const retro: SummaryTemplateInfo = {
   description: 'Weekly',
   prompt: 'Retro prompt',
   builtIn: false,
+  modified: false,
   isDefault: false
 };
 
@@ -39,7 +41,7 @@ beforeEach(() => {
 });
 
 describe('useSummaryTemplates', () => {
-  it('lists templates and only allows editing or deleting custom ones', async () => {
+  it('lists templates: built-ins are editable but not deletable, general is view-only', async () => {
     const { result } = renderHook(() => useSummaryTemplates());
 
     await waitFor(() => expect(result.current.data.templates).toHaveLength(2));
@@ -50,6 +52,42 @@ describe('useSummaryTemplates', () => {
     expect(first.onDelete).toBeNull();
     expect(second.onEdit).not.toBeNull();
     expect(second.onDelete).not.toBeNull();
+  });
+
+  it('toggles a read-only view of a template prompt', async () => {
+    const { result } = renderHook(() => useSummaryTemplates());
+
+    await waitFor(() => expect(result.current.data.templates).toHaveLength(2));
+    act(() => result.current.data.templates[0].onToggleView());
+    expect(result.current.data.templates[0].isViewing).toBe(true);
+    expect(result.current.data.templates[0].prompt).toBe('mine');
+
+    act(() => result.current.data.templates[0].onToggleView());
+    expect(result.current.data.templates[0].isViewing).toBe(false);
+  });
+
+  it('edits a built-in in place and resets it only when it was modified', async () => {
+    const standup: SummaryTemplateInfo = {
+      ...retro,
+      id: 'standup',
+      name: 'Standup',
+      builtIn: true,
+      modified: true
+    };
+
+    vi.mocked(listSummaryTemplates).mockResolvedValue([general, standup]);
+    vi.mocked(deleteSummaryTemplate).mockResolvedValue([general]);
+    const { result } = renderHook(() => useSummaryTemplates());
+
+    await waitFor(() => expect(result.current.data.templates).toHaveLength(2));
+    expect(result.current.data.templates[0].onReset).toBeNull();
+    expect(result.current.data.templates[1].onDelete).toBeNull();
+
+    act(() => result.current.data.templates[1].onEdit?.());
+    expect(result.current.data.draft?.id).toBe('standup');
+
+    act(() => result.current.data.templates[1].onReset?.());
+    await waitFor(() => expect(deleteSummaryTemplate).toHaveBeenCalledWith('standup'));
   });
 
   it('duplicates a built-in into a new unsaved draft', async () => {
