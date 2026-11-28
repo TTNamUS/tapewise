@@ -9,6 +9,7 @@ use super::{any_term_query, clock_label, search_terms, AskContext, AskSource};
 
 const RECORDING_BUDGET: usize = 40_000;
 const LIBRARY_BUDGET: usize = 28_000;
+const MIN_BUDGET: usize = 3_000;
 const MAX_LIBRARY_RECORDINGS: usize = 6;
 const MAX_HITS_PER_RECORDING: usize = 6;
 const HIT_NEIGHBOURS: usize = 2;
@@ -17,6 +18,11 @@ const RECORDING_SUMMARY_LIMIT: usize = 2_000;
 const LIBRARY_SUMMARY_LIMIT: usize = 800;
 const FALLBACK_RECORDINGS: usize = 5;
 const FALLBACK_SUMMARY_LIMIT: usize = 1_500;
+
+/// The character budget divided by `divisor` (used to retry with less material).
+fn scaled(base: usize, divisor: usize) -> usize {
+    (base / divisor.max(1)).max(MIN_BUDGET)
+}
 
 fn render_line(line: &IndexLine) -> String {
     match line.speaker.is_empty() {
@@ -141,6 +147,7 @@ pub(crate) fn recording_context(
     repository: &mut AppRepository,
     recording_id: &str,
     question: &str,
+    divisor: usize,
 ) -> Result<AskContext, String> {
     let recording = repository
         .recording_by_id(recording_id)
@@ -153,7 +160,11 @@ pub(crate) fn recording_context(
         return Err("This recording has no transcript or summary yet".to_owned());
     }
 
-    let chosen = select_lines(&lines, &search_terms(question), RECORDING_BUDGET);
+    let chosen = select_lines(
+        &lines,
+        &search_terms(question),
+        scaled(RECORDING_BUDGET, divisor),
+    );
     let mut text = format!("Recording: \"{}\"\n", recording.title);
 
     if !summary.is_empty() {
@@ -195,6 +206,7 @@ fn recent_recordings(repository: &AppRepository) -> Result<Vec<(String, String, 
 pub(crate) fn library_context(
     repository: &mut AppRepository,
     question: &str,
+    divisor: usize,
 ) -> Result<AskContext, String> {
     backfill_index(repository)?;
 
@@ -218,7 +230,7 @@ pub(crate) fn library_context(
         return summaries_only(repository);
     }
 
-    let per_recording = LIBRARY_BUDGET / order.len();
+    let per_recording = scaled(LIBRARY_BUDGET, divisor) / order.len();
     let mut context = AskContext::default();
 
     for (position, recording_id) in order.iter().enumerate() {

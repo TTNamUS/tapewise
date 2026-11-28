@@ -8,6 +8,21 @@ use crate::cloud::chat::ChatMessage;
 
 pub(crate) use context::{library_context, recording_context};
 
+/// How much less material to send on each retry after the model says it is too much.
+pub(crate) const BUDGET_DIVISORS: [usize; 4] = [1, 2, 4, 8];
+
+const OVERFLOW_HINTS: [&str; 10] = [
+    "context length",
+    "context_length",
+    "context window",
+    "maximum context",
+    "too many tokens",
+    "token limit",
+    "input is too long",
+    "prompt is too long",
+    "reduce the length",
+    "max_model_len",
+];
 const MAX_TERMS: usize = 12;
 const MAX_HISTORY_TURNS: usize = 8;
 const TURN_CHAR_LIMIT: usize = 4_000;
@@ -126,6 +141,14 @@ fn is_too_short(word: &str) -> bool {
             && word
                 .chars()
                 .all(|character| character.is_ascii_alphabetic()))
+}
+
+/// True when an AI provider error says the request was larger than the model's context.
+pub(crate) fn is_context_overflow(error: &str) -> bool {
+    let error = error.to_lowercase();
+
+    (error.contains("400") || error.contains("413"))
+        && OVERFLOW_HINTS.iter().any(|hint| error.contains(hint))
 }
 
 /// Words of a question worth searching for: lowercase, deduplicated, no filler.

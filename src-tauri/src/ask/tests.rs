@@ -194,14 +194,14 @@ fn recording_context_includes_title_summary_and_timestamped_transcript() {
         Some("## Decisions\n- Keep the price"),
     );
 
-    let context = recording_context(&mut repository, "r1", "what was decided?").unwrap();
+    let context = recording_context(&mut repository, "r1", "what was decided?", 1).unwrap();
 
     assert!(context.text.contains("Recording: \"Pricing review\""));
     assert!(context.text.contains("Keep the price"));
     assert!(context.text.contains("[1:05] Alex: Let's keep the price"));
     assert!(context.text.contains("[2:10] Priya: Agreed"));
     assert!(context.sources.is_empty());
-    assert!(recording_context(&mut repository, "missing", "q").is_err());
+    assert!(recording_context(&mut repository, "missing", "q", 1).is_err());
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn recording_without_transcript_or_summary_is_an_error() {
 
     add_recording(&mut repository, "r1", "Silent", 10, &[], None);
 
-    assert!(recording_context(&mut repository, "r1", "anything").is_err());
+    assert!(recording_context(&mut repository, "r1", "anything", 1).is_err());
 }
 
 #[test]
@@ -238,7 +238,7 @@ fn library_context_tags_matching_recordings_with_excerpts() {
         None,
     );
 
-    let context = library_context(&mut repository, "How much budget did we approve?").unwrap();
+    let context = library_context(&mut repository, "How much budget did we approve?", 1).unwrap();
 
     assert_eq!(context.sources.len(), 1);
     assert_eq!(context.sources[0].tag, "S1");
@@ -281,7 +281,7 @@ fn library_context_falls_back_to_recent_summaries_without_a_keyword_match() {
         None,
     );
 
-    let context = library_context(&mut repository, "what happened lately?").unwrap();
+    let context = library_context(&mut repository, "what happened lately?", 1).unwrap();
 
     assert_eq!(
         context
@@ -298,7 +298,7 @@ fn library_context_falls_back_to_recent_summaries_without_a_keyword_match() {
 fn library_context_errors_when_there_is_nothing_to_search() {
     let mut repository = repository("nothing");
 
-    assert!(library_context(&mut repository, "anything at all").is_err());
+    assert!(library_context(&mut repository, "anything at all", 1).is_err());
 }
 
 #[test]
@@ -332,4 +332,53 @@ fn messages_have_one_leading_system_message_and_alternate_roles() {
             .count(),
         1
     );
+}
+
+#[test]
+fn recognises_context_overflow_errors_from_common_servers() {
+    for error in [
+        r#"AI request failed (400 Bad Request): {"message":"This model's maximum context length is 8192 tokens"}"#,
+        r#"AI request failed (400 Bad Request): {"error":"input is too long for max_model_len=4096"}"#,
+        r#"AI request failed (413 Payload Too Large): too many tokens"#,
+        r#"AI request failed (400 Bad Request): {"error":"exceeds the context window"}"#,
+    ] {
+        assert!(is_context_overflow(error), "{error}");
+    }
+
+    for error in [
+        r#"AI request failed (400 Bad Request): {"message":"System message must be at the beginning."}"#,
+        r#"AI request failed (401 Unauthorized): bad key, context length is fine"#,
+        "AI request failed: connection refused",
+    ] {
+        assert!(!is_context_overflow(error), "{error}");
+    }
+}
+
+#[test]
+fn smaller_divisors_send_less_of_a_long_transcript() {
+    let mut repository = repository("divisor");
+    let lines: Vec<IndexLine> = (0..1500)
+        .map(|index| {
+            line(
+                index as f64,
+                "A",
+                &format!("sentence {index} about budget and filler words"),
+            )
+        })
+        .collect();
+
+    add_recording(&mut repository, "r1", "Long call", 10, &lines, None);
+
+    let sizes: Vec<usize> = BUDGET_DIVISORS
+        .iter()
+        .map(|divisor| {
+            recording_context(&mut repository, "r1", "budget", *divisor)
+                .unwrap()
+                .text
+                .len()
+        })
+        .collect();
+
+    assert!(sizes.windows(2).all(|pair| pair[0] > pair[1]), "{sizes:?}");
+    assert!(sizes[3] < 8_000, "{sizes:?}");
 }
