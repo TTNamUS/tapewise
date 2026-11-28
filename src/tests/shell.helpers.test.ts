@@ -42,7 +42,7 @@ describe('workerPillInfo', () => {
     );
     expect(workerPillInfo(desktop({ workerError: 'boom' }), local)).toEqual({
       label: 'Runtime error',
-      tone: 'ember'
+      tone: 'rec'
     });
     expect(workerPillInfo(desktop({}), local)).toEqual({
       label: 'Local runtime ready',

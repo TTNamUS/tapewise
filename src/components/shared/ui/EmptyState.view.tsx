@@ -21,7 +21,7 @@ export const EmptyState = ({
       {icon}
     </div>
     <div class='flex max-w-sm flex-col gap-1.5'>
-      <h2 class='font-serif text-[28px] leading-tight'>{title}</h2>
+      <h2 class='font-semibold text-[17px] leading-tight tracking-tight'>{title}</h2>
       <p class='text-ink-2'>{body}</p>
     </div>
     {action}

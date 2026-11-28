@@ -61,7 +61,7 @@ export const Select = ({
                 value={option.value}
               >
                 <BaseSelect.ItemText>{option.label}</BaseSelect.ItemText>
-                <BaseSelect.ItemIndicator className='text-ember'>
+                <BaseSelect.ItemIndicator className='text-accent'>
                   <IconCheck aria-hidden='true' size={14} stroke={2} />
                 </BaseSelect.ItemIndicator>
               </BaseSelect.Item>

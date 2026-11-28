@@ -55,7 +55,7 @@ export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
     />
 
     {library.data.importError === null ? null : (
-      <p class='text-[13px] text-ember'>{library.data.importError}</p>
+      <p class='text-[13px] text-rec'>{library.data.importError}</p>
     )}
 
     {library.data.nowProcessing === null ? null : (
@@ -73,7 +73,7 @@ export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
               onClick={library.actions.onRecord}
               variant='primary'
             >
-              <span class='h-2.5 w-2.5 rounded-full bg-ember' />
+              <span class='h-2.5 w-2.5 rounded-full bg-rec' />
               Record now
             </Button>
             <p class='flex items-center gap-1.5 text-[12px] text-ink-3'>

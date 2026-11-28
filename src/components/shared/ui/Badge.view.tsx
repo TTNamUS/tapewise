@@ -10,14 +10,14 @@ interface BadgeProps {
 }
 
 const TONE_CLASS: Record<StatusTone, string> = {
-  ember: 'bg-ember-soft text-ember-2',
+  rec: 'bg-rec-soft text-rec-2',
   amber: 'bg-amber-soft text-ink-2',
   moss: 'bg-moss-soft text-moss',
   neutral: 'bg-canvas-3 text-ink-2'
 };
 
 const DOT_CLASS: Record<StatusTone, string> = {
-  ember: 'bg-ember',
+  rec: 'bg-rec',
   amber: 'bg-amber',
   moss: 'bg-moss',
   neutral: 'bg-ink-3'

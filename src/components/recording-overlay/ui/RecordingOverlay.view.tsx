@@ -11,13 +11,13 @@ export const RecordingOverlayView = ({ overlay }: RecordingOverlayViewProps): JS
     {overlay.status.displayMode.value === 'none' ? null : overlay.status.displayMode.value ===
       'minimal' ? (
       <div class='flex h-full w-full items-center justify-center gap-2 rounded-full border border-line bg-canvas shadow-float'>
-        <span class='rec-dot h-2.5 w-2.5 rounded-full bg-ember' />
+        <span class='rec-dot h-2.5 w-2.5 rounded-full bg-rec' />
         <span class='font-mono text-sm tabular-nums'>{overlay.data.elapsedLabel}</span>
       </div>
     ) : (
       <div class='flex h-full w-full items-center justify-between gap-3 overflow-hidden rounded-full border border-line bg-canvas pr-2 pl-4 shadow-float'>
         <span class='flex min-w-0 items-center gap-2.5'>
-          <span class='rec-dot h-2.5 w-2.5 shrink-0 rounded-full bg-ember' />
+          <span class='rec-dot h-2.5 w-2.5 shrink-0 rounded-full bg-rec' />
           <span class='font-mono text-sm tabular-nums'>{overlay.data.elapsedLabel}</span>
           <span class='truncate text-[12px] text-ink-3'>
             {overlay.status.stopping.value
@@ -29,7 +29,7 @@ export const RecordingOverlayView = ({ overlay }: RecordingOverlayViewProps): JS
           disabled={overlay.status.stopping.value}
           onClick={overlay.actions.stopRecording}
           size='sm'
-          variant='ember'
+          variant='rec'
         >
           Stop
         </Button>

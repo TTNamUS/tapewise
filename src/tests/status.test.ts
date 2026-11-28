@@ -8,9 +8,9 @@ describe('statusInfo', () => {
     expect(statusInfo('complete')).toEqual({ tone: 'moss', label: 'Ready' });
   });
 
-  it('maps recording and failure to ember', () => {
-    expect(statusInfo('recording').tone).toBe('ember');
-    expect(statusInfo('failed').tone).toBe('ember');
+  it('maps recording and failure to rec', () => {
+    expect(statusInfo('recording').tone).toBe('rec');
+    expect(statusInfo('failed').tone).toBe('rec');
   });
 
   it('keeps setup prompts amber and inert states neutral', () => {

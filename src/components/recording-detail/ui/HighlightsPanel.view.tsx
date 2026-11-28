@@ -34,7 +34,7 @@ export const HighlightsPanel = ({ detail }: HighlightsPanelProps): JSX.Element =
             <li class='flex flex-col gap-1 rounded-md px-1 py-1 hover:bg-canvas-2' key={item.id}>
               <div class='flex items-center gap-2'>
                 <button
-                  class='focus-ring shrink-0 rounded-md px-1 font-mono text-[12px] text-ink-2 tabular-nums hover:text-ember'
+                  class='focus-ring shrink-0 rounded-md px-1 font-mono text-[12px] text-ink-2 tabular-nums hover:text-accent'
                   onClick={item.onSeek}
                   title='Play from here'
                   type='button'

@@ -37,9 +37,9 @@ export const Input = ({
     aria-label={ariaLabel}
     autoFocus={autofocus}
     className={clsx(
-      'focus-ring h-9 select-text rounded-md border px-3 text-sm text-ink outline-none transition-colors duration-fast placeholder:text-ink-3 focus:border-ember disabled:cursor-not-allowed disabled:opacity-50',
+      'focus-ring h-9 select-text rounded-md border px-3 text-sm text-ink outline-none transition-colors duration-fast placeholder:text-ink-3 focus:border-accent disabled:cursor-not-allowed disabled:opacity-50',
       surface === 'card' ? 'bg-canvas-2' : 'bg-canvas',
-      invalid ? 'border-ember' : 'border-line-2',
+      invalid ? 'border-rec' : 'border-line-2',
       classProp
     )}
     disabled={disabled}

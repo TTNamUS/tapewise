@@ -57,7 +57,7 @@ export const Menu = ({
             <BaseMenu.Item
               class={clsx(
                 'flex cursor-pointer items-center rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-canvas-3 data-disabled:cursor-not-allowed data-disabled:opacity-50',
-                item.danger ? 'text-ember' : 'text-ink'
+                item.danger ? 'text-rec' : 'text-ink'
               )}
               disabled={item.disabled}
               key={item.label}

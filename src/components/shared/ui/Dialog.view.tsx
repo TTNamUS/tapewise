@@ -34,7 +34,9 @@ export const Dialog = ({
         )}
       >
         <div class='flex flex-col gap-2'>
-          <BaseDialog.Title class='font-serif text-[26px] leading-tight'>{title}</BaseDialog.Title>
+          <BaseDialog.Title class='font-semibold text-[18px] leading-tight tracking-tight'>
+            {title}
+          </BaseDialog.Title>
           {children === undefined ? null : (
             <BaseDialog.Description render={<div />} class='text-ink-2'>
               {children}

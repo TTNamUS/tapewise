@@ -19,7 +19,7 @@ export const RecordingHeader = ({ detail, title }: RecordingHeaderProps): JSX.El
           <Input
             aria-label='Recording title'
             autofocus
-            class='h-11 flex-1 font-serif text-[22px]'
+            class='h-10 flex-1 font-semibold text-[18px]'
             onInput={detail.actions.onTitleInput}
             onKeyDown={detail.actions.onTitleKeyDown}
             value={detail.data.titleDraft ?? ''}
@@ -30,7 +30,7 @@ export const RecordingHeader = ({ detail, title }: RecordingHeaderProps): JSX.El
         </form>
       ) : (
         <div class='flex items-center gap-2'>
-          <h1 class='truncate font-serif text-[32px] leading-none tracking-tight'>{title}</h1>
+          <h1 class='truncate font-semibold text-[22px] leading-tight tracking-tight'>{title}</h1>
           <Button
             aria-label='Rename recording'
             onClick={detail.actions.onStartTitleEdit}

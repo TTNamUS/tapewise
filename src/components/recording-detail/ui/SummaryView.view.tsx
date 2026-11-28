@@ -26,7 +26,7 @@ const FollowupEmail = ({ detail }: SummaryViewProps): JSX.Element => {
           {followup.loading ? 'Drafting…' : followup.text === null ? 'Draft email' : 'Redraft'}
         </Button>
       </div>
-      {followup.error === null ? null : <p class='text-[13px] text-ember'>{followup.error}</p>}
+      {followup.error === null ? null : <p class='text-[13px] text-rec'>{followup.error}</p>}
       {followup.text === null ? null : (
         <Card class='flex flex-col gap-3 p-4'>
           <p class='select-text whitespace-pre-wrap text-[14px] leading-relaxed'>{followup.text}</p>

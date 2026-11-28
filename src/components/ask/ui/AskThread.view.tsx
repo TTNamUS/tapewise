@@ -32,7 +32,7 @@ const MessageBubble = ({ message }: { message: Message }): JSX.Element => (
             onSeek={message.onSeek}
           />
         )}
-        {message.error === null ? null : <p class='text-[13px] text-ember'>{message.error}</p>}
+        {message.error === null ? null : <p class='text-[13px] text-rec'>{message.error}</p>}
         {message.showSources ? (
           <div class='flex flex-wrap items-center gap-2 text-[12px] text-ink-3'>
             Sources
@@ -64,7 +64,7 @@ export const AskThread = ({ ask, placeholder }: AskThreadProps): JSX.Element => 
       </div>
     )}
 
-    {ask.data.error === null ? null : <p class='text-[13px] text-ember'>{ask.data.error}</p>}
+    {ask.data.error === null ? null : <p class='text-[13px] text-rec'>{ask.data.error}</p>}
 
     {ask.data.messages.length === 0 ? (
       <div class='flex flex-col items-start gap-3'>

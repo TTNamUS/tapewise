@@ -20,7 +20,7 @@ export const workerPillInfo = (
   }
 
   if (desktop.workerError !== null || desktop.workerSetupStatus === 'failed') {
-    return { label: 'Runtime error', tone: 'ember' };
+    return { label: 'Runtime error', tone: 'rec' };
   }
 
   if (desktop.workerSetupStatus === 'installing') {
@@ -40,5 +40,3 @@ export const NAV_ICON: Record<string, typeof IconBooks> = {
   '/ask': IconSparkles,
   '/settings': IconSettings
 };
-
-export const COMING_SOON_PATHS: string[] = [];

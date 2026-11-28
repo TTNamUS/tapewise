@@ -14,11 +14,11 @@
     "windows": [
       {
         "title": "Tapewise",
-        "width": 1200,
-        "height": 780,
+        "width": 1280,
+        "height": 800,
         "label": "main",
-        "minWidth": 1200,
-        "minHeight": 720,
+        "minWidth": 960,
+        "minHeight": 640,
         "visible": false
       }
     ],

@@ -10,7 +10,7 @@ interface ProgressBarProps {
 }
 
 const FILL_CLASS: Record<StatusTone, string> = {
-  ember: 'bg-ember',
+  rec: 'bg-rec',
   amber: 'bg-amber',
   moss: 'bg-moss',
   neutral: 'bg-ink-3'

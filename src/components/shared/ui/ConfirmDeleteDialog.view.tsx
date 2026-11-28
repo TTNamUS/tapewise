@@ -19,7 +19,7 @@ export const ConfirmDeleteDialog = ({
         <Button onClick={onCancel} variant='ghost'>
           Cancel
         </Button>
-        <Button onClick={onConfirm} variant='ember'>
+        <Button onClick={onConfirm} variant='rec'>
           Delete
         </Button>
       </>

@@ -19,7 +19,7 @@ export const FieldHint = ({ hint }: FieldHintProps): JSX.Element => (
       <span class='flex flex-wrap gap-3'>
         {hint.links.map((link) => (
           <a
-            class='text-ember underline underline-offset-2'
+            class='text-accent underline underline-offset-2'
             href={link.href}
             key={link.href}
             rel='noreferrer'

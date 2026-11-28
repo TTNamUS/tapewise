@@ -112,12 +112,12 @@ export const AskScopeDialog = ({ picker }: AskScopeDialogProps): JSX.Element => 
                   aria-pressed={recording.checked}
                   class={clsx(
                     'focus-ring flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-canvas-2',
-                    recording.checked && 'bg-ember-soft'
+                    recording.checked && 'bg-accent-soft'
                   )}
                   onClick={recording.onToggle}
                   type='button'
                 >
-                  <span class='w-4 text-ember'>{recording.checked ? '✓' : ''}</span>
+                  <span class='w-4 text-accent'>{recording.checked ? '✓' : ''}</span>
                   <span class='min-w-0 flex-1 truncate'>{recording.title}</span>
                   <span class='shrink-0 text-ink-3'>{recording.dateLabel}</span>
                 </button>

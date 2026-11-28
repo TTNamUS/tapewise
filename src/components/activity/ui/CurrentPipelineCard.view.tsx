@@ -20,7 +20,7 @@ export const CurrentPipelineCard = ({ busy, current }: CurrentPipelineCardProps)
       <div class='flex min-w-0 flex-col gap-1'>
         <SectionTitle>Current pipeline</SectionTitle>
         <button
-          class='focus-ring w-fit max-w-full truncate rounded-md text-left font-serif text-[24px] leading-tight hover:text-ember'
+          class='focus-ring w-fit max-w-full truncate rounded-md text-left font-semibold text-[18px] leading-tight tracking-tight hover:text-accent'
           onClick={current.onOpen}
           type='button'
         >

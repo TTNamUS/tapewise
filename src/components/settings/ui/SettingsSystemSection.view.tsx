@@ -70,7 +70,7 @@ export const SettingsSystemSection = (): JSX.Element => {
           </SettingRow>
           <SettingRow label='Feedback'>
             <a
-              class='text-ember text-sm underline underline-offset-2'
+              class='text-accent text-sm underline underline-offset-2'
               href='https://github.com/TTNamUS/tapewise/issues'
               rel='noreferrer'
               target='_blank'

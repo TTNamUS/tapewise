@@ -1,6 +1,6 @@
 import type { PipelineStageStatus, RecordingStatus } from '../types/desktop';
 
-export type StatusTone = 'ember' | 'amber' | 'moss' | 'neutral';
+export type StatusTone = 'rec' | 'amber' | 'moss' | 'neutral';
 
 export type AnyStatus = PipelineStageStatus | RecordingStatus;
 
@@ -10,12 +10,12 @@ interface StatusInfo {
 }
 
 const STATUS_INFO: Record<AnyStatus, StatusInfo> = {
-  recording: { tone: 'ember', label: 'Recording' },
+  recording: { tone: 'rec', label: 'Recording' },
   processing: { tone: 'amber', label: 'Processing' },
   running: { tone: 'amber', label: 'Processing' },
   pending: { tone: 'amber', label: 'Queued' },
   complete: { tone: 'moss', label: 'Ready' },
-  failed: { tone: 'ember', label: 'Failed' },
+  failed: { tone: 'rec', label: 'Failed' },
   needsSetup: { tone: 'amber', label: 'Needs setup' },
   skipped: { tone: 'neutral', label: 'Skipped' },
   idle: { tone: 'neutral', label: 'Idle' }

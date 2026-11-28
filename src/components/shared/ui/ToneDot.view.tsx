@@ -8,7 +8,7 @@ interface ToneDotProps {
 }
 
 const DOT_CLASS: Record<StatusTone, string> = {
-  ember: 'bg-ember',
+  rec: 'bg-rec',
   amber: 'bg-amber',
   moss: 'bg-moss',
   neutral: 'bg-line-2'

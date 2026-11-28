@@ -40,7 +40,7 @@ export const SettingsRuntimeCard = ({
         {info.step === null ? null : <span class='text-[12px] text-ink-3'>{info.step}</span>}
       </div>
     ) : null}
-    {info.error === null ? null : <p class='text-[13px] text-ember'>{info.error}</p>}
+    {info.error === null ? null : <p class='text-[13px] text-rec'>{info.error}</p>}
     <div class='flex gap-2'>
       <Button
         disabled={disabled || info.installing || info.ready}

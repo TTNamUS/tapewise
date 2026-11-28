@@ -29,13 +29,13 @@ const GroupedLines = ({ activeLine, groups }: GroupedLinesProps): JSX.Element =>
           <div
             class={clsx(
               'flex gap-3 rounded-lg px-2 py-1 leading-relaxed',
-              activeLine === line.index && 'bg-ember-soft'
+              activeLine === line.index && 'bg-accent-soft'
             )}
             data-line={line.index}
             key={line.index}
           >
             <button
-              class='focus-ring h-6 shrink-0 rounded-md font-mono text-[12px] text-ink-3 tabular-nums hover:text-ember'
+              class='focus-ring h-6 shrink-0 rounded-md font-mono text-[12px] text-ink-3 tabular-nums hover:text-accent'
               onClick={line.onSeek}
               type='button'
             >
@@ -44,7 +44,7 @@ const GroupedLines = ({ activeLine, groups }: GroupedLinesProps): JSX.Element =>
             {line.marked ? (
               <IconBookmark
                 aria-label='Highlighted moment'
-                className='mt-1 shrink-0 text-ember'
+                className='mt-1 shrink-0 text-accent'
                 fill='currentColor'
                 size={14}
                 stroke={1.75}

@@ -4,7 +4,7 @@ import type { ComponentChildren, JSX, MouseEventHandler } from 'preact';
 
 export type ButtonVariant =
   | 'primary'
-  | 'ember'
+  | 'rec'
   | 'soft'
   | 'ghost'
   | 'outline'
@@ -27,13 +27,13 @@ interface ButtonProps {
 const OUTLINE = 'border border-line-2 bg-canvas text-ink hover:bg-canvas-2';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  primary: 'bg-ink text-canvas shadow-card hover:opacity-90',
-  ember: 'bg-ember text-on-ember shadow-card hover:bg-ember-2',
+  primary: 'bg-accent text-on-accent shadow-card hover:bg-accent-2',
+  rec: 'bg-rec text-on-rec shadow-card hover:bg-rec-2',
   soft: 'bg-canvas-3 text-ink hover:bg-line',
   ghost: 'text-ink-2 hover:bg-canvas-3 hover:text-ink',
   outline: OUTLINE,
   secondary: OUTLINE,
-  danger: 'border border-line-2 bg-canvas text-ember hover:bg-ember-soft'
+  danger: 'border border-line-2 bg-canvas text-rec hover:bg-rec-soft'
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
@@ -58,7 +58,7 @@ export const Button = ({
   <BaseButton
     aria-label={ariaLabel}
     className={clsx(
-      'focus-ring inline-flex shrink-0 items-center justify-center rounded-md font-semibold transition duration-fast active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40',
+      'focus-ring inline-flex shrink-0 items-center justify-center rounded-md font-medium transition duration-fast active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40',
       VARIANT_CLASS[variant],
       SIZE_CLASS[size],
       classProp

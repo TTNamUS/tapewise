@@ -43,7 +43,7 @@ export const SettingsWebhook = ({ webhook }: SettingsWebhookProps): JSX.Element 
         </div>
         {data.notice === null ? null : (
           <p
-            class={data.notice.ok ? 'text-[13px] text-moss' : 'text-[13px] text-ember'}
+            class={data.notice.ok ? 'text-[13px] text-moss' : 'text-[13px] text-rec'}
             role='status'
           >
             {data.notice.text}

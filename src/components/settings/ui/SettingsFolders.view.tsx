@@ -80,7 +80,7 @@ export const SettingsFolders = ({ folders }: SettingsFoldersProps): JSX.Element 
           </form>
         </Card>
       )}
-      {data.error === null ? null : <p class='text-[13px] text-ember'>{data.error}</p>}
+      {data.error === null ? null : <p class='text-[13px] text-rec'>{data.error}</p>}
     </section>
   );
 };

@@ -50,7 +50,7 @@ export const AudioPlayer = ({ detail }: AudioPlayerProps): JSX.Element =>
       </div>
       <input
         aria-label='Seek'
-        class='focus-ring h-1 w-full cursor-pointer accent-ember'
+        class='focus-ring h-1 w-full cursor-pointer accent-accent'
         max={detail.data.player.duration}
         min={0}
         onInput={detail.actions.onSeekInput}

@@ -19,7 +19,7 @@ export const Toast = ({
   <div
     class={clsx(
       'rise flex w-full flex-col gap-3 rounded-lg border bg-canvas p-4 shadow-float',
-      tone === 'error' ? 'border-ember' : 'border-line',
+      tone === 'error' ? 'border-rec' : 'border-line',
       classProp
     )}
     role={tone === 'error' ? 'alert' : 'status'}

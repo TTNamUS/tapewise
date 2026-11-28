@@ -2,13 +2,14 @@ import { useSignal } from '@preact/signals';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect } from 'preact/hooks';
 import { HIGHLIGHT_HOTKEY, markHighlight } from '../../../services/desktop/highlights.service';
+import { paletteStore } from '../../../stores/palette.store';
 import type { HighlightAdded } from '../../../types/desktop';
 import { formatClock } from '../../../utils/format';
-import { ACTIVITY_PATH, isRouteActive, navRoutes } from '../../../utils/routes';
+import { ACTIVITY_PATH, isRouteActive, navRoutes, SETTINGS_PATH } from '../../../utils/routes';
 import { useElapsedSeconds } from '../../shared/hooks/useElapsedSeconds.hook';
 import { useTheme } from '../../shared/hooks/useTheme.hook';
 import { useAppContext } from '../context/AppContext';
-import { COMING_SOON_PATHS, NAV_ICON, workerPillInfo } from './shell.helpers';
+import { NAV_ICON, workerPillInfo } from './shell.helpers';
 
 export const useShell = () => {
   const app = useAppContext();
@@ -41,20 +42,23 @@ export const useShell = () => {
   }, []);
 
   const activeJobCount = app.data.activeJobs.value.length;
+  const navItems = navRoutes.map((route) => ({
+    ...route,
+    icon: NAV_ICON[route.path],
+    isActive: isRouteActive(route.path, location),
+    badge: route.path === ACTIVITY_PATH && activeJobCount > 0 ? activeJobCount : null,
+    onSelect: () => navigateTo(route.path)
+  }));
   const sortformer = app.data.sortformerProgress.value;
   const updateToast = app.data.updateToast.value;
 
   return {
     data: {
-      navItems: navRoutes.map((route) => ({
-        ...route,
-        icon: NAV_ICON[route.path],
-        isActive: isRouteActive(route.path, location),
-        badge: route.path === ACTIVITY_PATH && activeJobCount > 0 ? activeJobCount : null,
-        comingSoon: COMING_SOON_PATHS.includes(route.path),
-        onSelect: () => navigateTo(route.path)
-      })),
-      appVersion: app.data.appVersion.value,
+      nav: {
+        main: navItems.filter((item) => item.path !== SETTINGS_PATH),
+        footer: navItems.filter((item) => item.path === SETTINGS_PATH)
+      },
+      paletteHotkey: app.data.displayHotkey('CommandOrControl+K'),
       hotkey: app.data.displayHotkey(snapshot.settings.hotkey),
       highlightHotkey: app.data.displayHotkey(HIGHLIGHT_HOTKEY),
       markedLabel: marked.value,
@@ -74,6 +78,9 @@ export const useShell = () => {
       updateMessage: updateToast === null ? null : updateToast.message
     },
     actions: {
+      openPalette: () => {
+        paletteStore.open.value = true;
+      },
       toggleTheme: theme.toggle,
       openSystemSettings: () => navigateTo('/settings/transcription'),
       startRecording: app.actions.startRecording,

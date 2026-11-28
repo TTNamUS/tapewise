@@ -19,8 +19,8 @@ interface InlinesProps {
 }
 
 const HEADING_CLASS: Record<number, string> = {
-  1: 'font-serif text-[28px] leading-tight',
-  2: 'font-serif text-[22px] leading-tight',
+  1: 'font-semibold text-[20px] leading-tight tracking-tight',
+  2: 'font-semibold text-[16px] leading-tight tracking-tight',
   3: 'font-semibold text-[15px]',
   4: 'font-semibold text-sm text-ink-2'
 };
@@ -53,7 +53,7 @@ const Inlines = ({ citeLabel, inlines, onCite, onSeek }: InlinesProps): JSX.Elem
       if (node.type === 'link') {
         return (
           <a
-            class='text-ember underline underline-offset-2'
+            class='text-accent underline underline-offset-2'
             href={node.href}
             key={key}
             rel='noreferrer'
@@ -67,7 +67,7 @@ const Inlines = ({ citeLabel, inlines, onCite, onSeek }: InlinesProps): JSX.Elem
       if (node.type === 'timestamp') {
         return (
           <button
-            class='focus-ring rounded-md bg-canvas-3 px-1 font-mono text-[12px] tabular-nums hover:bg-ember-soft'
+            class='focus-ring rounded-md bg-canvas-3 px-1 font-mono text-[12px] tabular-nums hover:bg-accent-soft'
             key={key}
             onClick={() => onSeek?.(node.seconds)}
             type='button'
@@ -80,7 +80,7 @@ const Inlines = ({ citeLabel, inlines, onCite, onSeek }: InlinesProps): JSX.Elem
       if (node.type === 'citation') {
         return (
           <button
-            class='focus-ring rounded-md bg-canvas-3 px-1 font-mono text-[12px] tabular-nums hover:bg-ember-soft'
+            class='focus-ring rounded-md bg-canvas-3 px-1 font-mono text-[12px] tabular-nums hover:bg-accent-soft'
             key={key}
             onClick={() => onCite?.(node.source, node.seconds)}
             type='button'

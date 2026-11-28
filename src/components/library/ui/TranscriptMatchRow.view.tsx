@@ -29,7 +29,7 @@ export const TranscriptMatchRow = ({ match }: TranscriptMatchRowProps): JSX.Elem
           {line.speaker === '' ? null : <span class='font-medium text-ink'>{line.speaker}: </span>}
           {line.parts.map((part, index) =>
             part.match ? (
-              <mark class='rounded-sm bg-ember-soft text-ink' key={`${index}-${part.text}`}>
+              <mark class='rounded-sm bg-accent-soft text-ink' key={`${index}-${part.text}`}>
                 {part.text}
               </mark>
             ) : (

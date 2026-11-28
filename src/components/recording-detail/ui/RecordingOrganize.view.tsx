@@ -68,7 +68,7 @@ export const RecordingOrganize = ({ detail }: RecordingOrganizeProps): JSX.Eleme
           />
         </form>
       </div>
-      {data.error === null ? null : <p class='text-[13px] text-ember'>{data.error}</p>}
+      {data.error === null ? null : <p class='text-[13px] text-rec'>{data.error}</p>}
     </div>
   );
 };

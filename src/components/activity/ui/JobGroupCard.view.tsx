@@ -18,7 +18,7 @@ export const JobGroupCard = ({ busy, group }: JobGroupCardProps): JSX.Element =>
     <div class='flex items-center justify-between gap-4'>
       <div class='flex min-w-0 items-center gap-3'>
         <button
-          class='focus-ring truncate rounded-md text-left font-medium text-[15px] hover:text-ember'
+          class='focus-ring truncate rounded-md text-left font-medium text-[15px] hover:text-accent'
           onClick={group.onOpen}
           type='button'
         >

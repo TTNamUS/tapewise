@@ -90,7 +90,7 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
                       class={
                         detail.data.exportNotice.ok
                           ? 'text-[13px] text-moss'
-                          : 'text-[13px] text-ember'
+                          : 'text-[13px] text-rec'
                       }
                       role='status'
                     >
@@ -128,7 +128,7 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
               ) : null}
             </div>
             {detail.status.contentError === null ? null : (
-              <p class='text-ember text-sm'>{detail.status.contentError}</p>
+              <p class='text-rec text-sm'>{detail.status.contentError}</p>
             )}
             {detail.data.tab === 'transcript' ? <TranscriptView detail={detail} /> : null}
             {detail.data.tab === 'summary' ? <SummaryView detail={detail} /> : null}

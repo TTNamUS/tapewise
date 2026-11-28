@@ -19,7 +19,7 @@ export const ConnectionCheckRow = ({
     </Button>
     {state.checking ? <Spinner /> : null}
     {state.result === null ? null : (
-      <span class={clsx('text-[13px]', state.result.ok ? 'text-moss' : 'text-ember')} role='status'>
+      <span class={clsx('text-[13px]', state.result.ok ? 'text-moss' : 'text-rec')} role='status'>
         {state.result.message}
       </span>
     )}
