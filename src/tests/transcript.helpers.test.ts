@@ -3,7 +3,8 @@ import {
   activeUtteranceIndex,
   groupUtterances,
   speakerColorClass,
-  talkTimeShares
+  talkTimeShares,
+  utteranceIndexAt
 } from '../components/recording-detail/hooks/transcript.helpers';
 import type { Utterance } from '../types/desktop';
 
@@ -67,5 +68,18 @@ describe('talkTimeShares', () => {
   it('is empty without speaking time', () => {
     expect(talkTimeShares([])).toEqual([]);
     expect(talkTimeShares([{ speaker: 'A', start: 3, end: 3, text: '' }])).toEqual([]);
+  });
+});
+
+describe('utteranceIndexAt', () => {
+  it('returns the last utterance starting at or before the moment', () => {
+    expect(utteranceIndexAt(utterances, 0)).toBe(0);
+    expect(utteranceIndexAt(utterances, 10)).toBe(2);
+    expect(utteranceIndexAt(utterances, 8.7)).toBe(2);
+    expect(utteranceIndexAt(utterances, 99)).toBe(3);
+  });
+
+  it('is null for an empty transcript', () => {
+    expect(utteranceIndexAt([], 5)).toBeNull();
   });
 });

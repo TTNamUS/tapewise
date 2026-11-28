@@ -10,6 +10,7 @@ import {
   listSummaryTemplates,
   writeTextExport
 } from '../../../services/desktop/recording-content.service';
+import { seekStore } from '../../../stores/seek.store';
 import type { RecordingContent, SummaryTemplateInfo } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { parseMarkdown } from '../../../utils/markdown';
@@ -34,7 +35,8 @@ import {
   activeUtteranceIndex,
   groupUtterances,
   speakerColorClass,
-  talkTimeShares
+  talkTimeShares,
+  utteranceIndexAt
 } from './transcript.helpers';
 import { useAudioPlayer } from './useAudioPlayer.hook';
 
@@ -154,6 +156,43 @@ export const useRecordingDetail = (id: string) => {
 
   const player = useAudioPlayer(audioSourceUrl(content.value?.audioPath ?? null));
   const utterances = content.value?.utterances ?? [];
+  const focusSeconds = useSignal<number | null>(null);
+  const focusIndex =
+    focusSeconds.value === null ? null : utteranceIndexAt(utterances, focusSeconds.value);
+
+  useEffect(() => {
+    const pending = seekStore.pending.value;
+
+    if (pending === null || pending.recordingId !== id || content.value === null) {
+      return;
+    }
+
+    seekStore.pending.value = null;
+    tab.value = 'transcript';
+    mode.value = 'speaker';
+    focusSeconds.value = pending.seconds;
+  }, [id, content.value]);
+
+  useEffect(() => {
+    if (focusSeconds.value !== null && player.duration > 0) {
+      player.seek(focusSeconds.value);
+    }
+  }, [focusSeconds.value, player.duration]);
+
+  useEffect(() => {
+    if (player.playing) {
+      focusSeconds.value = null;
+    }
+  }, [player.playing]);
+
+  useEffect(() => {
+    if (focusIndex !== null) {
+      document
+        .querySelector(`[data-line="${focusIndex}"]`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [focusIndex, content.value]);
+
   const speakers = recording?.speakerLabels.map((speaker) => speaker.name) ?? [];
   const lineCounts = new Map<string, number>();
 
@@ -264,7 +303,9 @@ export const useRecordingDetail = (id: string) => {
           onSeek: () => player.playFrom(line.start)
         }))
       })),
-      activeLine: player.available ? activeUtteranceIndex(utterances, player.currentTime) : null,
+      activeLine:
+        (player.available ? activeUtteranceIndex(utterances, player.currentTime) : null) ??
+        focusIndex,
       transcriptBlocks: blocksOf(
         content.value?.transcriptMarkdown ?? content.value?.rawTranscriptMarkdown ?? null
       ),

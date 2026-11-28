@@ -2,6 +2,7 @@ import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { searchTranscripts } from '../../../services/desktop/recording-content.service';
+import { seekStore } from '../../../stores/seek.store';
 import type { Recording, TranscriptSearchHit } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { recordingPath } from '../../../utils/routes';
@@ -152,6 +153,10 @@ export const useLibrary = () => {
         onOpen: () => app.navigation.navigateTo(recordingPath(recordingId)),
         lines: hits.map((hit) => ({
           key: `${hit.startSeconds}-${hit.snippet}`,
+          onOpen: () => {
+            seekStore.pending.value = { recordingId, seconds: hit.startSeconds };
+            app.navigation.navigateTo(recordingPath(recordingId));
+          },
           timeLabel: formatClock(hit.startSeconds),
           speaker: hit.speaker,
           parts: splitSnippet(hit.snippet)

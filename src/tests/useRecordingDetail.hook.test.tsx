@@ -8,6 +8,7 @@ import {
   getRecordingContent,
   listSummaryTemplates
 } from '../services/desktop/recording-content.service';
+import { seekStore } from '../stores/seek.store';
 import type { Recording, RecordingContent } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
@@ -225,5 +226,24 @@ describe('useRecordingDetail', () => {
 
     expect(fake.actions.recording.removeConfirmed).toHaveBeenCalledTimes(1);
     expect(fake.navigateTo).toHaveBeenCalledWith('/');
+  });
+
+  it('focuses the line a search result points at, once', async () => {
+    seekStore.pending.value = { recordingId: 'r1', seconds: 9.2 };
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    await waitFor(() => expect(result.current.data.activeLine).toBe(2));
+    expect(result.current.data.tab).toBe('transcript');
+    expect(seekStore.pending.value).toBeNull();
+  });
+
+  it('ignores a pending seek meant for another recording', async () => {
+    seekStore.pending.value = { recordingId: 'other', seconds: 9 };
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    await waitFor(() => expect(result.current.data.hasUtterances).toBe(true));
+    expect(result.current.data.activeLine).toBeNull();
+    expect(seekStore.pending.value).not.toBeNull();
+    seekStore.pending.value = null;
   });
 });

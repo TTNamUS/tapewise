@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppContext } from '../components/app-shell/context/AppContext';
 import { useLibrary } from '../components/library/hooks/useLibrary.hook';
 import { searchTranscripts } from '../services/desktop/recording-content.service';
+import { seekStore } from '../stores/seek.store';
 import type { Recording } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
@@ -99,6 +100,10 @@ describe('useLibrary', () => {
       match: true
     });
     expect(result.current.status.noResults).toBe(false);
+
+    act(() => result.current.data.transcriptMatches[0].lines[0].onOpen());
+    expect(seekStore.pending.value).toEqual({ recordingId: 'a', seconds: 65 });
+    expect(navigateTo).toHaveBeenCalledWith('/recordings/a');
   });
 
   it('shows the in-flight recording in the now-processing card', () => {

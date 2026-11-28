@@ -30,6 +30,7 @@ const GroupedLines = ({ activeLine, groups }: GroupedLinesProps): JSX.Element =>
               'flex gap-3 rounded-lg px-2 py-1 leading-relaxed',
               activeLine === line.index && 'bg-ember-soft'
             )}
+            data-line={line.index}
             key={line.index}
           >
             <button

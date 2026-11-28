@@ -52,6 +52,22 @@ export const activeUtteranceIndex = (
   return index === -1 ? null : index;
 };
 
+/** Index of the last utterance that starts at or before `seconds` (small tolerance for rounding). */
+export const utteranceIndexAt = (
+  utterances: { start: number }[],
+  seconds: number
+): number | null => {
+  let found: number | null = null;
+
+  for (const [index, utterance] of utterances.entries()) {
+    if (utterance.start <= seconds + 0.5) {
+      found = index;
+    }
+  }
+
+  return found;
+};
+
 export const speakerColorClass = (speakers: string[], speaker: string): string => {
   const position = Math.max(0, speakers.indexOf(speaker));
 
