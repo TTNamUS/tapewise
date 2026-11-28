@@ -17,6 +17,11 @@ import { parseMarkdown } from '../../../utils/markdown';
 import { LIBRARY_PATH, settingsPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
 import {
+  highlightCopyText,
+  type SummaryHighlight,
+  splitSummary
+} from '../../../utils/summary-sections';
+import {
   exportFileName,
   exportLinesFrom,
   renderExport,
@@ -209,6 +214,18 @@ export const useRecordingDetail = (id: string) => {
     speaker: line.speaker ?? ''
   }));
 
+  const summaryMarkdown = content.value?.summaryMarkdown ?? null;
+  const summaryParts = summaryMarkdown === null ? null : splitSummary(summaryMarkdown);
+
+  const copyHighlight = async (highlight: SummaryHighlight) => {
+    try {
+      await navigator.clipboard.writeText(highlightCopyText(highlight));
+      announceExport(true, `${highlight.title} copied`);
+    } catch (error) {
+      announceExport(false, errorMessage(error, 'Unable to copy'));
+    }
+  };
+
   const runCleanup = async () => {
     if (recording === null) {
       return;
@@ -324,7 +341,16 @@ export const useRecordingDetail = (id: string) => {
         content.value?.transcriptMarkdown ?? content.value?.rawTranscriptMarkdown ?? null
       ),
       rawBlocks: blocksOf(content.value?.rawTranscriptMarkdown ?? null),
-      summaryBlocks: blocksOf(content.value?.summaryMarkdown ?? null),
+      summaryBlocks: summaryParts === null ? null : blocksOf(summaryParts.rest),
+      summaryHighlights: (summaryParts?.highlights ?? []).map((highlight) => ({
+        key: `${highlight.kind}-${highlight.title}`,
+        kind: highlight.kind,
+        title: highlight.title,
+        blocks: parseMarkdown(highlight.markdown),
+        onCopy: () => {
+          void copyHighlight(highlight);
+        }
+      })),
       hasUtterances: utterances.length > 0,
       hasCleaned: cleanedUtterances.length > 0,
       cleaning: cleaning.value,

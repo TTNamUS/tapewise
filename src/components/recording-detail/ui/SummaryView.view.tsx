@@ -41,11 +41,36 @@ const FollowupEmail = ({ detail }: SummaryViewProps): JSX.Element => {
   );
 };
 
+const Highlights = ({ detail }: SummaryViewProps): JSX.Element | null => {
+  const { summaryHighlights } = detail.data;
+
+  if (summaryHighlights.length === 0) {
+    return null;
+  }
+
+  return (
+    <div class='flex flex-col gap-4'>
+      {summaryHighlights.map((highlight) => (
+        <Card class='flex flex-col gap-3 p-5' key={highlight.key}>
+          <div class='flex items-center justify-between gap-3'>
+            <SectionTitle>{highlight.title}</SectionTitle>
+            <Button onClick={highlight.onCopy} size='sm' variant='ghost'>
+              Copy
+            </Button>
+          </div>
+          <Markdown blocks={highlight.blocks} onSeek={detail.actions.onSeekTimestamp} />
+        </Card>
+      ))}
+    </div>
+  );
+};
+
 export const SummaryView = ({ detail }: SummaryViewProps): JSX.Element => {
   if (detail.data.summaryBlocks !== null) {
     return (
       <div class='flex flex-col gap-8'>
         <Markdown blocks={detail.data.summaryBlocks} onSeek={detail.actions.onSeekTimestamp} />
+        <Highlights detail={detail} />
         <FollowupEmail detail={detail} />
       </div>
     );

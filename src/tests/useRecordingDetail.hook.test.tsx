@@ -124,7 +124,9 @@ describe('useRecordingDetail', () => {
 
     expect(getRecordingContent).toHaveBeenCalledWith('r1');
     expect(result.current.data.groups.map((group) => group.lines.length)).toEqual([2, 1]);
-    expect(result.current.data.summaryBlocks?.[0]).toMatchObject({ type: 'heading', level: 2 });
+    expect(result.current.data.summaryBlocks).toEqual([]);
+    expect(result.current.data.summaryHighlights.map((item) => item.title)).toEqual(['Decisions']);
+    expect(result.current.data.summaryHighlights[0].blocks[0]).toMatchObject({ type: 'list' });
     expect(result.current.data.speakers.map((speaker) => speaker.lineCount)).toEqual([2, 1]);
     expect(result.current.data.talkTime.map((share) => share.speaker)).toEqual(['Alex', 'Priya']);
     expect(result.current.data.talkTime[0].percentLabel).toBe('73%');
