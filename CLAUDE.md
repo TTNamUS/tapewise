@@ -1,7 +1,8 @@
 # CLAUDE.md — Tapewise
 
 Local-first meeting recorder (Tauri v2 + Preact frontend + Rust backend + Python AI worker).
-This is the repo we develop. The sibling folder `../debrief` is a **read-only design/feature reference** — never edit it.
+This is the repo we develop. The sibling folder `../debrief` is a **read-only reference** for ideas (features, UX patterns) — never edit it,
+and do not copy its look: Tapewise has its own visual identity (see "Design system").
 
 @AGENTS.md
 
@@ -9,52 +10,48 @@ This is the repo we develop. The sibling folder `../debrief` is a **read-only de
 TypeScript/Rust/Python rules and SQLite migration rules. Everything below adds to it; where they conflict, this file wins
 **only** for the frontend visual design (see "Design system").
 
-## Current initiative: frontend redesign
+## Naming and data compatibility
 
-The whole UI layer (`src/`) is being rebuilt with Debrief's visual language while keeping our stack and logic.
+The app was renamed from ActaVoces to Tapewise (repo `TTNamUS/tapewise`). These names stay as they were on purpose, because they
+point at data already on users' disks: the Tauri `identifier` (`com.ezygang.actavoces`, which decides the app data folder),
+`actavoces.sqlite`, `actavoces-worker-runtime.json`, `actavoces-diagnostics.jsonl`, and the legacy `~/actavoces` records folder
+(`utils::app_directory_in` keeps it when it exists; new installs use `~/tapewise`). Do not rename them without a data migration.
 
-- Design spec: `docs/frontend-redesign/DESIGN.md` (tokens, typography, layout, page wireframes, component list, feature mapping F1–F14)
-- Implementation plan: `docs/frontend-redesign/PLAN.md` (Phase 0–7 checklists, risks)
-- Future AI/management backlog: `docs/future/AI_FEATURES_NOTES.md` (chat/Ask, hybrid search, templates, folders/tags, …)
+## Frontend rules
 
-Before frontend work: read the relevant DESIGN section and the current PLAN phase; tick checklist items in PLAN.md as you finish them.
-
-### Rules for the redesign
-
-- **Rewrite views, keep logic.** Keep `services/`, `stores/app.store.ts`, `types/`, `utils/` and all `*/hooks/*.hook.ts` / `*.helpers.ts`
-  unless a PLAN step says otherwise. `src/tests/useApp.hook.test.tsx` must keep passing.
-- **Do not change the stack.** No React, `class-variance-authority`, `react-router`, `lucide`. Port Debrief styles/markup into
-  Preact + `@preact/signals` + `@base-ui/react` + `@tabler/icons-react` + `clsx`, following the triplet pattern.
-  Only new deps allowed: `@fontsource-variable/manrope`, `@fontsource/instrument-serif`, `@fontsource-variable/jetbrains-mono`.
-- **Stop prop-drilling `app`.** New views read from `AppContext` (`useAppContext()`); containers stay thin.
-- **Routing:** `wouter-preact` with hash location; routes `/`, `/recordings/:id`, `/activity`, `/ask`, `/settings/:section?`, `/setup`.
+- **Keep logic, replace views freely.** `services/`, `stores/`, `types/`, `utils/` and `*/hooks/*.hook.ts` / `*.helpers.ts` are the
+  stable layer; views follow the triplet pattern. `src/tests/useApp.hook.test.tsx` must keep passing.
+- **Stack:** Preact + `@preact/signals` + `@base-ui/react` + `@tabler/icons-react` + `clsx` + Tailwind v4. No React, `react-router`,
+  `lucide`, `class-variance-authority`. Fonts: `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` only.
+- **Views read shared state from context** (`useAppContext()`), containers stay thin.
+- **Routing:** `wouter-preact`, hash location. `/` and `/recordings/:id` are one element (`WorkspacePage`) so the list keeps its
+  state while recordings change; other routes: `/activity`, `/ask`, `/settings/:section?`.
 - **Backend changes are additive only** (new commands/DTOs, no breaking changes to existing commands or SQLite schema).
   Register new commands in `src-tauri/src/lib.rs` `generate_handler!` pointing at the defining module.
-- Every feature F1–F14 listed in DESIGN §1.1 must still work after each phase.
 
 ## Design system (supersedes the "Frontend Design System" section of AGENTS.md)
 
-Warm, editorial, light + dark. Full spec: `docs/frontend-redesign/DESIGN.md` §2–§5. Essentials:
+Cool, dense, calm workspace; light and dark are equals. One teal accent. Tokens live in `src/App.css`.
 
-- Tokens (OKLCH only, defined in `src/App.css`): `canvas`, `canvas-2`, `canvas-3`, `ink`, `ink-2`, `ink-3`, `line`, `line-2`,
-  `ember` (single accent: recording / danger / highlight), `ember-2`, `ember-soft`, `on-ember`, `moss(-soft)` (ready),
-  `amber(-soft)` (processing / warning). Never hard-code colors in components; never use HEX/RGBA in tokens.
-- Fonts: `Instrument Serif` for page/recording titles (`font-serif`), `Manrope` for UI (`font-sans`, body 14px),
-  `JetBrains Mono` for all times, durations, percentages, hotkeys (`font-mono tabular-nums`).
-- Shape: radius 10/14/20px (`rounded-md/lg/xl`), pills `rounded-full`; shadows only `shadow-card` and `shadow-float`.
-- Section labels: `text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3`. No uppercase buttons.
-- Status → tone mapping lives in `utils/status.ts`; always render status through `StatusBadge`.
-- Theme: `system | light | dark`, `data-theme` on `<html>`, persisted in `localStorage` (`tapewise.theme`), synced across windows.
-- Layout: 232px sidebar (nav + record card + worker pill), content centered (`max-w-3xl/4xl/5xl px-8 py-8`), toasts bottom-right 360px.
-- Layout spacing still follows AGENTS.md: flex/grid + `gap`, no `space-y-*` / child margins.
-- Check every UI change in **both** light and dark.
-
-## Working with the Debrief reference
-
-- Look, don't copy wholesale: Debrief is React 19 with large route components and `useState`.
-  Useful references: `../debrief/app/src/index.css` (tokens), `components/Shell.tsx`, `components/ui/*`,
-  `routes/Library.tsx`, `routes/Meeting.tsx`, `components/ChatPanel.tsx`, screenshots in `../debrief/docs/img/`.
-- Debrief is MIT, Tapewise is AGPL-3.0: porting is allowed; credit Debrief in the commit message when porting a non-trivial piece.
+- **Tokens (OKLCH only):** `canvas`, `canvas-2`, `canvas-3`, `ink`, `ink-2`, `ink-3`, `line`, `line-2`;
+  `accent` / `accent-2` / `accent-soft` / `on-accent` (brand, primary actions, active nav, focus, selection);
+  `rec` / `rec-2` / `rec-soft` / `on-rec` (**only** recording and danger/errors); `moss(-soft)` (ready), `amber(-soft)` (processing, warning).
+  Never hard-code colors; never use HEX/RGBA in tokens. Speaker colours (`speaker-1..6`) avoid red on purpose.
+- **Type:** `Inter` for everything (`font-sans`, body 14px, titles `font-semibold tracking-tight`, no serif), `JetBrains Mono`
+  for times, durations, percentages and hotkeys (`font-mono tabular-nums`).
+- **Shape:** radius 8/12/16px (`rounded-md/lg/xl`), pills `rounded-full`; shadows only `shadow-card` and `shadow-float`.
+- **Section labels:** `text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3`. No uppercase buttons.
+- **Status:** tone mapping lives in `utils/status.ts`; render status through `StatusBadge`. In dense lists show it only when it is not "Ready".
+- **Shell:** 48px top bar (logo, Ctrl/Cmd+K trigger, worker status, record control, theme) + 56px icon rail (Library, Activity, Ask;
+  Settings at the bottom) + content. Window minimum 960×640, so every screen must work at that size.
+- **Workspace:** Library is a 320px list pane; the recording opens in the pane on its right (no back button). The recording page is one
+  column (`max-w-3xl`) with tabs Transcript / Summary / Ask / Moments / Details and the audio player docked at the bottom.
+  Ask and Settings use the same "side list + content" structure.
+- **Command palette (Ctrl/Cmd+K):** recordings, transcript lines (seek to the moment) and commands. New global actions go in
+  `useCommandPalette.hook.ts`; matching ignores accents (Vietnamese).
+- **Theme:** `system | light | dark`, `data-theme` on `<html>`, stored in `localStorage` (`tapewise.theme`, the old `actavoces.theme` is still read).
+- Layout spacing follows AGENTS.md: flex/grid + `gap`, no `space-y-*` / child margins.
+- Check every UI change in **both** light and dark, and at 960×640.
 
 ## Validation
 

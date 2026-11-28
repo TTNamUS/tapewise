@@ -156,18 +156,24 @@ src/components/app-shell/
     useApp.hook.ts
     useAppNavigation.hook.ts                  hash location + unsaved-settings guard
     useAppRuntime.hook.ts
-    useShell.hook.ts                          sidebar, record card, toasts model
+    useShell.hook.ts                          top bar, nav rail, record control, toasts model
     appRuntime.helpers.ts
     shell.helpers.ts
   ui/
     App.view.tsx                              shell layout
-    ShellSidebar.view.tsx / RecordCard.view.tsx / WorkerPill.view.tsx
+    TopBar.view.tsx / NavRail.view.tsx / RecordControl.view.tsx / WorkerPill.view.tsx
     AppToasts.view.tsx
 
 src/routes/AppRoutes.tsx                      wouter-preact route table
 src/pages/                                  thin route wrappers
 
-src/components/library/                      Library (day groups, search, row menu)
+src/components/workspace/                    list pane + recording pane layout for / and /recordings/:id
+  hooks/ containers/ ui/
+
+src/components/command-palette/               Ctrl/Cmd+K: recordings, transcript lines, commands
+  hooks/ containers/ ui/
+
+src/components/library/                      Library list pane (day groups, search, filters, row menu)
   hooks/ containers/ ui/
 
 src/components/recording-detail/              recording page (player, transcript, summary, panels)
@@ -324,16 +330,15 @@ Service files live in `src/services/<domain>/`.
 
 ## Frontend Design System
 
-> The frontend is being redesigned. The full design system (tokens, typography, components, page layouts)
-> lives in `docs/frontend-redesign/DESIGN.md`; the rollout plan is `docs/frontend-redesign/PLAN.md`.
-> The previous dark-only "pure black / Inter / square edges" direction is retired.
+> The full rules (tokens, type, shell, workspace layout) are in CLAUDE.md › Design system; they win over this section.
 
 ### Visual Direction
 
-- Warm, editorial, calm UI with equal light and dark themes (default follows the OS).
-- One accent color (`ember`) for recording, danger and highlights; `moss` for ready, `amber` for processing/warning.
-- Serif (`Instrument Serif`) for page and recording titles, `Manrope` for UI, `JetBrains Mono` for times, durations and hotkeys.
-- Soft radius (10/14/20px) and only two shadows (`shadow-card`, `shadow-float`).
+- Cool, dense, calm UI with equal light and dark themes (default follows the OS).
+- One teal accent (`accent`) for brand, primary actions and active states; `rec` (red) only for recording and danger;
+  `moss` for ready, `amber` for processing/warning.
+- `Inter` for UI and titles (no serif), `JetBrains Mono` for times, durations and hotkeys.
+- Radius 8/12/16px and only two shadows (`shadow-card`, `shadow-float`).
 - All theme colors are defined with OKLCH in `src/App.css`. Do not use HEX or RGBA in theme tokens.
 - Use uppercase only for small section labels and badges.
 
