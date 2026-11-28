@@ -93,7 +93,7 @@ fn rejects_bad_requests_without_creating_the_file() {
     let target = root.join("bundle.zip");
     let good = file("summary.md", "x");
 
-    assert!(write_bundle(&root.join("bundle.rar"), &[good.clone()], None).is_err());
+    assert!(write_bundle(&root.join("bundle.rar"), std::slice::from_ref(&good), None).is_err());
     assert!(write_bundle(&target, &[], None).is_err());
     assert!(write_bundle(&target, &[file("../up.md", "x")], None).is_err());
     assert!(write_bundle(&target, &[file("audio.wav", "x")], None).is_err());
