@@ -1,4 +1,4 @@
-use rusqlite::params;
+use rusqlite::{params, params_from_iter};
 use serde::Serialize;
 
 use super::AppRepository;
@@ -114,29 +114,48 @@ impl AppRepository {
         fts_query: &str,
         limit: usize,
     ) -> rusqlite::Result<Vec<TranscriptSearchHit>> {
-        let mut statement = self.connection.prepare(
+        self.search_transcripts_in(fts_query, None, limit)
+    }
+
+    /// Like search_transcripts, optionally limited to the given recordings.
+    pub(crate) fn search_transcripts_in(
+        &self,
+        fts_query: &str,
+        only: Option<&[String]>,
+        limit: usize,
+    ) -> rusqlite::Result<Vec<TranscriptSearchHit>> {
+        let restriction = match only {
+            Some([]) => return Ok(Vec::new()),
+            Some(ids) => format!(
+                "AND f.recording_id IN ({})",
+                vec!["?"; ids.len()].join(", ")
+            ),
+            None => String::new(),
+        };
+        let mut statement = self.connection.prepare(&format!(
             "
             SELECT f.recording_id, r.title, f.start_seconds, f.speaker,
                    snippet(transcript_fts, 0, ?2, ?3, '…', 14)
             FROM transcript_fts f
             JOIN recordings r ON r.id = f.recording_id
-            WHERE transcript_fts MATCH ?1
+            WHERE transcript_fts MATCH ?1 {restriction}
             ORDER BY rank
-            LIMIT ?4
-            ",
-        )?;
-        let rows = statement.query_map(
-            params![fts_query, SNIPPET_OPEN, SNIPPET_CLOSE, limit as i64],
-            |row| {
-                Ok(TranscriptSearchHit {
-                    recording_id: row.get(0)?,
-                    title: row.get(1)?,
-                    start_seconds: row.get::<_, String>(2)?.parse().unwrap_or(0.0),
-                    speaker: row.get(3)?,
-                    snippet: row.get(4)?,
-                })
-            },
-        )?;
+            LIMIT {limit}
+            "
+        ))?;
+        let mut values: Vec<&str> = vec![fts_query, SNIPPET_OPEN, SNIPPET_CLOSE];
+
+        values.extend(only.unwrap_or_default().iter().map(String::as_str));
+
+        let rows = statement.query_map(params_from_iter(values), |row| {
+            Ok(TranscriptSearchHit {
+                recording_id: row.get(0)?,
+                title: row.get(1)?,
+                start_seconds: row.get::<_, String>(2)?.parse().unwrap_or(0.0),
+                speaker: row.get(3)?,
+                snippet: row.get(4)?,
+            })
+        })?;
 
         rows.collect()
     }

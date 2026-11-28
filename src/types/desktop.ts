@@ -308,11 +308,6 @@ export interface AskSource {
   title: string;
 }
 
-export interface AskTurn {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
 export interface AskAnswer {
   text: string;
   sources: AskSource[];
@@ -321,4 +316,32 @@ export interface AskAnswer {
 export interface AskDelta {
   requestId: string;
   delta: string;
+}
+
+export interface AskScope {
+  recordingIds: string[];
+  folderIds: string[];
+  tags: string[];
+}
+
+export interface ConversationInfo {
+  id: string;
+  title: string;
+  scope: AskScope;
+  /** Milliseconds since the Unix epoch. */
+  updatedAt: number;
+  messageCount: number;
+}
+
+export interface ConversationMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  text: string;
+  sources: AskSource[];
+  error: string | null;
+}
+
+export interface ConversationDetail {
+  info: ConversationInfo;
+  messages: ConversationMessage[];
 }

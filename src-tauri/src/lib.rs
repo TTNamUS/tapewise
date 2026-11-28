@@ -1,3 +1,4 @@
+mod ai;
 mod app;
 mod artifacts;
 mod ask;
@@ -125,6 +126,11 @@ pub fn run() {
             app::commands::cleanup::cleanup_recording_transcript,
             app::commands::search::search_transcripts,
             app::commands::ask::ask_question,
+            app::commands::ask::list_ask_conversations,
+            app::commands::ask::get_ask_conversation,
+            app::commands::ask::create_ask_conversation,
+            app::commands::ask::set_ask_scope,
+            app::commands::ask::delete_ask_conversation,
             app::commands::share::get_webhook_url,
             app::commands::share::save_webhook_url,
             app::commands::share::test_webhook,

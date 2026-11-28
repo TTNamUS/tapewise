@@ -1,18 +1,19 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
 
+use crate::ai::{provider_endpoint, with_smaller_context};
 use crate::ask::{
-    build_messages, is_context_overflow, library_context, recording_context, AskSource, AskTurn,
-    BUDGET_DIVISORS,
+    build_messages, history_from, info_from, message_from, new_conversation_id, scope_context,
+    title_from_question, AskScope, AskSource, ConversationDetail, ConversationInfo,
 };
-use crate::cloud::chat::{chat_completion_stream, ChatEndpoint};
+use crate::cloud::chat::chat_completion_stream;
 use crate::domain::types::*;
+use crate::storage::repository::AppRepository;
 
 const ANSWER_TEMPERATURE: f64 = 0.2;
 const QUESTION_REQUIRED: &str = "Type a question first";
-const TOO_LARGE: &str = "The AI model's context window is too small for this material, even after trimming it. Use a model with a larger context in Settings > AI";
 
 /// Index into `BUDGET_DIVISORS` that last worked, so later questions skip the failed attempts.
 static WORKING_STEP: AtomicUsize = AtomicUsize::new(0);
@@ -21,10 +22,8 @@ static WORKING_STEP: AtomicUsize = AtomicUsize::new(0);
 #[serde(rename_all = "camelCase")]
 pub struct AskInput {
     pub request_id: String,
-    /// `None` asks across the whole library.
-    pub recording_id: Option<String>,
+    pub conversation_id: String,
     pub question: String,
-    pub history: Vec<AskTurn>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -41,93 +40,180 @@ struct AskDelta {
     delta: String,
 }
 
-fn answer_once(
-    app: &tauri::AppHandle,
-    input: &AskInput,
-    divisor: usize,
-) -> Result<AskAnswer, String> {
-    let state = app.state::<ActavocesState>();
-    let (chat, context) = {
-        let mut repository = state.repository()?;
-        let settings = repository.settings().map_err(|error| error.to_string())?;
+fn conversation_info(repository: &AppRepository, id: &str) -> Result<ConversationInfo, String> {
+    repository
+        .conversation(id)
+        .map_err(|error| error.to_string())?
+        .map(info_from)
+        .ok_or_else(|| "This conversation no longer exists".to_owned())
+}
 
-        if settings.provider_base_url.trim().is_empty() || settings.provider_model.trim().is_empty()
-        {
-            return Err("Set an AI provider URL and model in Settings > AI first".to_owned());
-        }
+fn scope_json(scope: AskScope) -> Result<String, String> {
+    serde_json::to_string(&scope.validated()?).map_err(|error| error.to_string())
+}
 
-        let api_key = repository
-            .read_summary_provider_api_key()
-            .map_err(|error| error.to_string())?
-            .unwrap_or_default();
-        let context = match input.recording_id.as_deref() {
-            Some(id) => recording_context(&mut repository, id, &input.question, divisor)?,
-            None => library_context(&mut repository, &input.question, divisor)?,
-        };
+#[tauri::command]
+pub fn list_ask_conversations(
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<Vec<ConversationInfo>, String> {
+    let repository = state.repository()?;
 
-        (
-            ChatEndpoint {
-                base_url: settings.provider_base_url,
-                model: settings.provider_model,
-                api_key,
-            },
-            context,
-        )
-    };
-    let messages = build_messages(
-        input.recording_id.is_none(),
-        &context.text,
-        &input.history,
-        &input.question,
-    );
-    let text = chat_completion_stream(&chat, &messages, ANSWER_TEMPERATURE, |delta| {
-        let _ = app.emit(
-            "ask-delta",
-            AskDelta {
-                request_id: input.request_id.clone(),
-                delta: delta.to_owned(),
-            },
-        );
-    })?;
+    Ok(repository
+        .conversations()
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .map(info_from)
+        .collect())
+}
 
-    Ok(AskAnswer {
-        text,
-        sources: context.sources,
+#[tauri::command]
+pub fn get_ask_conversation(
+    id: String,
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<ConversationDetail, String> {
+    let repository = state.repository()?;
+    let messages = repository
+        .conversation_messages(&id)
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .map(message_from)
+        .collect();
+
+    Ok(ConversationDetail {
+        info: conversation_info(&repository, &id)?,
+        messages,
     })
 }
 
-/// Tries with the full material first; when the model reports it is too much,
-/// retries with less and remembers what worked.
-fn answer_with_retries(app: &tauri::AppHandle, input: &AskInput) -> Result<AskAnswer, String> {
-    let first = WORKING_STEP
-        .load(Ordering::Relaxed)
-        .min(BUDGET_DIVISORS.len() - 1);
+#[tauri::command]
+pub fn create_ask_conversation(
+    scope: AskScope,
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<ConversationInfo, String> {
+    let id = new_conversation_id();
+    let json = scope_json(scope)?;
+    let mut repository = state.repository()?;
 
-    for (step, divisor) in BUDGET_DIVISORS.iter().enumerate().skip(first) {
-        match answer_once(app, input, *divisor) {
-            Ok(answer) => {
-                WORKING_STEP.store(step, Ordering::Relaxed);
+    repository
+        .create_conversation(&id, &json)
+        .map_err(|error| error.to_string())?;
 
-                return Ok(answer);
-            }
-            Err(error) if is_context_overflow(&error) => continue,
-            Err(error) => return Err(error),
-        }
-    }
-
-    Err(TOO_LARGE.to_owned())
+    conversation_info(&repository, &id)
 }
 
-/// Answers a question about one recording (or the whole library) with the AI provider
-/// from Settings, streaming the text to the window as `ask-delta` events.
+#[tauri::command]
+pub fn set_ask_scope(
+    id: String,
+    scope: AskScope,
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<ConversationInfo, String> {
+    let json = scope_json(scope)?;
+    let mut repository = state.repository()?;
+
+    repository
+        .set_conversation_scope(&id, &json)
+        .map_err(|error| error.to_string())?;
+
+    conversation_info(&repository, &id)
+}
+
+#[tauri::command]
+pub fn delete_ask_conversation(
+    id: String,
+    state: tauri::State<'_, ActavocesState>,
+) -> Result<(), String> {
+    let mut repository = state.repository()?;
+
+    repository
+        .delete_conversation(&id)
+        .map_err(|error| error.to_string())
+}
+
+/// Answers one question in a conversation with the AI provider from Settings, streaming the
+/// text as `ask-delta` events. Both the question and the answer (or the error) are saved.
 #[tauri::command]
 pub async fn ask_question(app: tauri::AppHandle, input: AskInput) -> Result<AskAnswer, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        if input.question.trim().is_empty() {
+        let question = input.question.trim().to_owned();
+
+        if question.is_empty() {
             return Err(QUESTION_REQUIRED.to_owned());
         }
 
-        answer_with_retries(&app, &input)
+        let state = app.state::<ActavocesState>();
+        let (scope, history) = {
+            let mut repository = state.repository()?;
+
+            provider_endpoint(&repository)?;
+
+            let info = conversation_info(&repository, &input.conversation_id)?;
+            let rows = repository
+                .conversation_messages(&input.conversation_id)
+                .map_err(|error| error.to_string())?;
+
+            repository
+                .add_message(&input.conversation_id, "user", &question, "[]", None)
+                .map_err(|error| error.to_string())?;
+
+            if info.title.is_empty() {
+                repository
+                    .set_conversation_title(&input.conversation_id, &title_from_question(&question))
+                    .map_err(|error| error.to_string())?;
+            }
+
+            (info.scope, history_from(&rows))
+        };
+
+        let outcome = with_smaller_context(&WORKING_STEP, |divisor| {
+            let (chat, context) = {
+                let mut repository = state.repository()?;
+
+                (
+                    provider_endpoint(&repository)?,
+                    scope_context(&mut repository, &scope, &question, divisor)?,
+                )
+            };
+            let messages = build_messages(context.library, &context.text, &history, &question);
+            let text = chat_completion_stream(&chat, &messages, ANSWER_TEMPERATURE, |delta| {
+                let _ = app.emit(
+                    "ask-delta",
+                    AskDelta {
+                        request_id: input.request_id.clone(),
+                        delta: delta.to_owned(),
+                    },
+                );
+            })?;
+
+            Ok(AskAnswer {
+                text,
+                sources: context.sources,
+            })
+        });
+        let mut repository = state.repository()?;
+
+        match &outcome {
+            Ok(answer) => {
+                let sources =
+                    serde_json::to_string(&answer.sources).map_err(|error| error.to_string())?;
+
+                repository
+                    .add_message(
+                        &input.conversation_id,
+                        "assistant",
+                        &answer.text,
+                        &sources,
+                        None,
+                    )
+                    .map_err(|error| error.to_string())?;
+            }
+            Err(error) => {
+                repository
+                    .add_message(&input.conversation_id, "assistant", "", "[]", Some(error))
+                    .map_err(|failure| failure.to_string())?;
+            }
+        }
+
+        outcome
     })
     .await
     .map_err(|error| format!("Ask task failed: {error}"))?

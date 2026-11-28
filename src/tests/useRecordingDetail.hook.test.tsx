@@ -16,6 +16,15 @@ import type { Recording, RecordingContent } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn() }));
+vi.mock('../services/desktop/ask.service', () => ({
+  askQuestion: vi.fn(),
+  createAskConversation: vi.fn(),
+  deleteAskConversation: vi.fn(),
+  getAskConversation: vi.fn(),
+  listAskConversations: vi.fn().mockResolvedValue([]),
+  listenAskDeltas: vi.fn(),
+  setAskScope: vi.fn()
+}));
 vi.mock('../services/desktop/share.service', () => ({
   getWebhookUrl: vi.fn().mockResolvedValue(''),
   sendRecordingWebhook: vi.fn(),

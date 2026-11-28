@@ -1,12 +1,29 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { askQuestion, listenAskDeltas } from '../../../services/desktop/ask.service';
-import type { AskSource, AskTurn } from '../../../types/desktop';
+import {
+  askQuestion,
+  createAskConversation,
+  deleteAskConversation,
+  getAskConversation,
+  listAskConversations,
+  listenAskDeltas,
+  setAskScope
+} from '../../../services/desktop/ask.service';
+import type {
+  AskScope,
+  AskSource,
+  ConversationInfo,
+  ConversationMessage
+} from '../../../types/desktop';
+import { formatDay, formatTime } from '../../../utils/format';
 import { parseMarkdown } from '../../../utils/markdown';
+import { useAppContext } from '../../app-shell/context/AppContext';
 import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
+import { useOrganization } from '../../organization/hooks/useOrganization.hook';
+import { EVERYTHING, isPinnedTo, pinnedScope, scopeLabel } from './ask.helpers';
 
-interface AskMessage {
+interface UiMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
@@ -16,24 +33,38 @@ interface AskMessage {
 }
 
 interface AskOptions {
-  /** `null` asks across the whole library. */
+  /** Pins the chat to one recording (its Chat tab); otherwise the user chooses the scope. */
   recordingId: string | null;
   aiConfigured: boolean;
   suggestions: string[];
-  /** Plays the recording from a moment (single-recording answers). */
+  /** Plays the recording from a moment (the Chat tab of that recording). */
   onSeek?: (seconds: number) => void;
-  /** Opens another recording at a moment (library answers). */
+  /** Opens a recording at a moment (answers citing recordings). */
   onOpenSource?: (recordingId: string, seconds: number) => void;
   onOpenAiSettings?: () => void;
 }
 
-const HISTORY_TURNS = 8;
 let counter = 0;
 
 const nextId = (prefix: string): string => {
   counter += 1;
 
   return `${prefix}-${Date.now()}-${counter}`;
+};
+
+const fromStored = (message: ConversationMessage): UiMessage => ({
+  id: `stored-${message.id}`,
+  role: message.role,
+  text: message.text,
+  pending: false,
+  error: message.error,
+  sources: message.sources
+});
+
+const timeLabel = (updatedAt: number): string => {
+  const seconds = String(Math.floor(updatedAt / 1000));
+
+  return `${formatDay(seconds)} ${formatTime(seconds)}`;
 };
 
 export const useAsk = ({
@@ -44,20 +75,86 @@ export const useAsk = ({
   recordingId,
   suggestions
 }: AskOptions) => {
-  const messages = useSignal<AskMessage[]>([]);
+  const app = useAppContext();
+  const organization = useOrganization();
+  const conversations = useSignal<ConversationInfo[]>([]);
+  const activeId = useSignal<string | null>(null);
+  const messages = useSignal<UiMessage[]>([]);
+  const draftScope = useSignal<AskScope>(EVERYTHING);
   const draft = useSignal('');
   const sending = useSignal(false);
+  const error = useSignal<string | null>(null);
+  const pinned = recordingId !== null;
+  const names = {
+    recordings: app.data.snapshot.value.recordings,
+    folders: organization.data.folders
+  };
 
-  const patch = (id: string, change: Partial<AskMessage>) => {
+  const visible = pinned
+    ? conversations.value.filter((item) => isPinnedTo(item.scope, recordingId))
+    : conversations.value;
+  const active = conversations.value.find((item) => item.id === activeId.value) ?? null;
+  const scope = pinned ? pinnedScope(recordingId) : (active?.scope ?? draftScope.value);
+
+  const patch = (id: string, change: Partial<UiMessage>) => {
     messages.value = messages.value.map((message) =>
       message.id === id ? { ...message, ...change } : message
     );
   };
 
+  const refreshConversations = async (): Promise<ConversationInfo[]> => {
+    const next = await listAskConversations();
+
+    conversations.value = next;
+
+    return next;
+  };
+
+  const open = async (id: string) => {
+    try {
+      const detail = await getAskConversation(id);
+
+      activeId.value = id;
+      messages.value = detail.messages.map(fromStored);
+      error.value = null;
+    } catch (failure) {
+      error.value = errorMessage(failure, 'Unable to open the conversation');
+    }
+  };
+
   useEffect(() => {
+    let cancelled = false;
+
+    activeId.value = null;
     messages.value = [];
     draft.value = '';
     sending.value = false;
+    error.value = null;
+    draftScope.value = EVERYTHING;
+
+    listAskConversations()
+      .then((next) => {
+        if (cancelled) {
+          return;
+        }
+
+        conversations.value = next;
+
+        const latest = next.find((item) => !pinned || isPinnedTo(item.scope, recordingId));
+
+        if (latest !== undefined) {
+          void open(latest.id);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          conversations.value = [];
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [recordingId]);
 
   useEffect(() => {
@@ -82,6 +179,19 @@ export const useAsk = ({
     document.getElementById('ask-end')?.scrollIntoView({ block: 'end' });
   }, [messages.value]);
 
+  const ensureConversation = async (): Promise<string> => {
+    if (activeId.value !== null) {
+      return activeId.value;
+    }
+
+    const created = await createAskConversation(scope);
+
+    activeId.value = created.id;
+    conversations.value = [created, ...conversations.value];
+
+    return created.id;
+  };
+
   const send = async (text: string) => {
     const question = text.trim();
 
@@ -89,45 +199,85 @@ export const useAsk = ({
       return;
     }
 
-    const answerId = nextId('answer');
-    const history: AskTurn[] = messages.value
-      .filter((message) => !message.pending && message.error === null && message.text !== '')
-      .slice(-HISTORY_TURNS)
-      .map((message) => ({ role: message.role, content: message.text }));
-
-    messages.value = [
-      ...messages.value,
-      {
-        id: nextId('question'),
-        role: 'user',
-        text: question,
-        pending: false,
-        error: null,
-        sources: []
-      },
-      { id: answerId, role: 'assistant', text: '', pending: true, error: null, sources: [] }
-    ];
-    draft.value = '';
     sending.value = true;
+    error.value = null;
+
+    const answerId = nextId('answer');
 
     try {
-      const answer = await askQuestion({ requestId: answerId, recordingId, question, history });
+      const conversationId = await ensureConversation();
 
-      patch(answerId, { text: answer.text, sources: answer.sources, pending: false });
-    } catch (error) {
-      patch(answerId, { pending: false, error: errorMessage(error, 'Unable to answer') });
+      messages.value = [
+        ...messages.value,
+        {
+          id: nextId('question'),
+          role: 'user',
+          text: question,
+          pending: false,
+          error: null,
+          sources: []
+        },
+        { id: answerId, role: 'assistant', text: '', pending: true, error: null, sources: [] }
+      ];
+      draft.value = '';
+
+      try {
+        const answer = await askQuestion({ requestId: answerId, conversationId, question });
+
+        patch(answerId, { text: answer.text, sources: answer.sources, pending: false });
+      } catch (failure) {
+        patch(answerId, { pending: false, error: errorMessage(failure, 'Unable to answer') });
+      }
+
+      await refreshConversations().catch(() => undefined);
+    } catch (failure) {
+      error.value = errorMessage(failure, 'Unable to start the conversation');
     } finally {
       sending.value = false;
     }
   };
 
-  const sourceFor = (message: AskMessage, tag: string) =>
+  const newChat = () => {
+    activeId.value = null;
+    messages.value = [];
+    draft.value = '';
+    error.value = null;
+    draftScope.value = EVERYTHING;
+  };
+
+  const sourceFor = (message: UiMessage, tag: string) =>
     message.sources.find((source) => source.tag === tag);
 
   return {
     data: {
       draft: draft.value,
       suggestions,
+      scope,
+      scopeLabel: scopeLabel(scope, names),
+      error: error.value,
+      conversations: visible.map((item) => ({
+        id: item.id,
+        title: item.title === '' ? 'New chat' : item.title,
+        scopeLabel: scopeLabel(item.scope, names),
+        timeLabel: timeLabel(item.updatedAt),
+        isActive: item.id === activeId.value,
+        onSelect: () => {
+          void open(item.id);
+        },
+        onDelete: () => {
+          void deleteAskConversation(item.id)
+            .then(async () => {
+              if (activeId.value === item.id) {
+                newChat();
+              }
+
+              await refreshConversations();
+            })
+            .catch((failure: unknown) => {
+              error.value = errorMessage(failure, 'Unable to delete the conversation');
+            });
+        }
+      })),
       messages: messages.value.map((message) => ({
         id: message.id,
         isUser: message.role === 'user',
@@ -135,11 +285,24 @@ export const useAsk = ({
         blocks: message.role === 'user' ? [] : parseMarkdown(message.text),
         pending: message.pending,
         error: message.error,
+        showSources: onSeek === undefined && message.sources.length > 0,
         sources: message.sources.map((source) => ({
           ...source,
           onOpen: () => onOpenSource?.(source.recordingId, 0)
         })),
-        onSeek: (seconds: number) => onSeek?.(seconds),
+        onSeek: (seconds: number) => {
+          if (onSeek !== undefined) {
+            onSeek(seconds);
+
+            return;
+          }
+
+          const only = message.sources.length === 1 ? message.sources[0] : undefined;
+
+          if (only !== undefined) {
+            onOpenSource?.(only.recordingId, seconds);
+          }
+        },
         onCite: (tag: string, seconds: number) => {
           const source = sourceFor(message, tag);
 
@@ -150,7 +313,13 @@ export const useAsk = ({
         citeLabel: (tag: string) => sourceFor(message, tag)?.title ?? tag
       }))
     },
-    status: { sending: sending.value, aiConfigured, canClear: messages.value.length > 0 },
+    status: {
+      sending: sending.value,
+      aiConfigured,
+      pinned,
+      hasMessages: messages.value.length > 0,
+      canPickScope: !pinned
+    },
     actions: {
       onDraft: (event: JSX.TargetedEvent<HTMLTextAreaElement>) => {
         draft.value = event.currentTarget.value;
@@ -163,8 +332,23 @@ export const useAsk = ({
       },
       onSend: () => send(draft.value),
       onSuggestion: (text: string) => send(text),
-      onClear: () => {
-        messages.value = [];
+      onNewChat: newChat,
+      onScope: async (next: AskScope) => {
+        if (activeId.value === null) {
+          draftScope.value = next;
+
+          return;
+        }
+
+        try {
+          const updated = await setAskScope(activeId.value, next);
+
+          conversations.value = conversations.value.map((item) =>
+            item.id === updated.id ? updated : item
+          );
+        } catch (failure) {
+          error.value = errorMessage(failure, 'Unable to change what this chat covers');
+        }
       },
       onOpenAiSettings: () => onOpenAiSettings?.()
     }

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use rusqlite::params;
+use rusqlite::{params, params_from_iter};
 
 use super::AppRepository;
 
@@ -189,6 +189,50 @@ impl AppRepository {
             "SELECT tag FROM recording_tags WHERE recording_id = ?1 ORDER BY tag COLLATE NOCASE",
         )?;
         let rows = statement.query_map(params![recording_id], |row| row.get::<_, String>(0))?;
+
+        rows.collect()
+    }
+
+    /// Recordings (that exist) among ids.
+    pub(crate) fn existing_recording_ids(&self, ids: &[String]) -> rusqlite::Result<Vec<String>> {
+        self.ids_matching("SELECT id FROM recordings WHERE id IN ({})", ids)
+    }
+
+    pub(crate) fn recording_ids_in_folders(
+        &self,
+        folder_ids: &[String],
+    ) -> rusqlite::Result<Vec<String>> {
+        self.ids_matching(
+            "SELECT rf.recording_id FROM recording_folders rf
+             JOIN recordings r ON r.id = rf.recording_id
+             WHERE rf.folder_id IN ({})",
+            folder_ids,
+        )
+    }
+
+    /// Recordings carrying any of the tags (case-insensitive).
+    pub(crate) fn recording_ids_with_tags(&self, tags: &[String]) -> rusqlite::Result<Vec<String>> {
+        self.ids_matching(
+            "SELECT t.recording_id FROM recording_tags t
+             JOIN recordings r ON r.id = t.recording_id
+             WHERE t.tag COLLATE NOCASE IN ({})",
+            tags,
+        )
+    }
+
+    /// Runs a query whose single {} is replaced by one placeholder per value.
+    fn ids_matching(&self, query: &str, values: &[String]) -> rusqlite::Result<Vec<String>> {
+        if values.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let placeholders = vec!["?"; values.len()].join(", ");
+        let mut statement = self
+            .connection
+            .prepare(&query.replace("{}", &placeholders))?;
+        let rows = statement.query_map(params_from_iter(values.iter()), |row| {
+            row.get::<_, String>(0)
+        })?;
 
         rows.collect()
     }

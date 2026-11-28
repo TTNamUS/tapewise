@@ -5,6 +5,7 @@ use crate::artifacts::summary_path;
 use crate::search::{backfill_index, reindex_recording};
 use crate::storage::repository::{AppRepository, IndexLine};
 
+use super::scope::{AskScope, ResolvedScope};
 use super::{any_term_query, clock_label, search_terms, AskContext, AskSource};
 
 const RECORDING_BUDGET: usize = 40_000;
@@ -178,7 +179,12 @@ pub(crate) fn recording_context(
 
     Ok(AskContext {
         text,
-        sources: Vec::new(),
+        sources: vec![AskSource {
+            tag: "S1".to_owned(),
+            recording_id: recording.id,
+            title: recording.title,
+        }],
+        library: false,
     })
 }
 
@@ -207,13 +213,14 @@ pub(crate) fn library_context(
     repository: &mut AppRepository,
     question: &str,
     divisor: usize,
+    only: Option<&[String]>,
 ) -> Result<AskContext, String> {
     backfill_index(repository)?;
 
     let terms = search_terms(question);
     let hits = match any_term_query(&terms) {
         Some(query) => repository
-            .search_transcripts(&query, SEARCH_LIMIT)
+            .search_transcripts_in(&query, only, SEARCH_LIMIT)
             .map_err(|error| error.to_string())?,
         None => Vec::new(),
     };
@@ -227,11 +234,14 @@ pub(crate) fn library_context(
     }
 
     if order.is_empty() {
-        return summaries_only(repository);
+        return summaries_only(repository, only);
     }
 
     let per_recording = scaled(LIBRARY_BUDGET, divisor) / order.len();
-    let mut context = AskContext::default();
+    let mut context = AskContext {
+        library: true,
+        ..AskContext::default()
+    };
 
     for (position, recording_id) in order.iter().enumerate() {
         let Some(recording) = repository
@@ -299,10 +309,20 @@ fn trim_to_budget(lines: &[IndexLine], chosen: &mut Vec<usize>, budget: usize) {
 }
 
 /// Questions with no keyword match fall back to the summaries of the latest recordings.
-fn summaries_only(repository: &AppRepository) -> Result<AskContext, String> {
-    let mut context = AskContext::default();
+fn summaries_only(
+    repository: &AppRepository,
+    only: Option<&[String]>,
+) -> Result<AskContext, String> {
+    let mut context = AskContext {
+        library: true,
+        ..AskContext::default()
+    };
 
     for (id, title, directory) in recent_recordings(repository)? {
+        if only.is_some_and(|ids| !ids.contains(&id)) {
+            continue;
+        }
+
         let summary = summary_text(&directory, FALLBACK_SUMMARY_LIMIT);
 
         if summary.is_empty() {
@@ -330,5 +350,22 @@ fn summaries_only(repository: &AppRepository) -> Result<AskContext, String> {
             Err("Nothing in the library matches yet. Record or import something first".to_owned())
         }
         false => Ok(context),
+    }
+}
+
+/// Material for the recordings a scope covers: the whole transcript for a single recording,
+/// the best-matching excerpts for several, or for the whole library.
+pub(crate) fn scope_context(
+    repository: &mut AppRepository,
+    scope: &AskScope,
+    question: &str,
+    divisor: usize,
+) -> Result<AskContext, String> {
+    match scope.resolve(repository)? {
+        ResolvedScope::Everything => library_context(repository, question, divisor, None),
+        ResolvedScope::Only(ids) if ids.len() == 1 => {
+            recording_context(repository, &ids[0], question, divisor)
+        }
+        ResolvedScope::Only(ids) => library_context(repository, question, divisor, Some(&ids)),
     }
 }

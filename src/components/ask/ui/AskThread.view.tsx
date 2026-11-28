@@ -33,7 +33,7 @@ const MessageBubble = ({ message }: { message: Message }): JSX.Element => (
           />
         )}
         {message.error === null ? null : <p class='text-[13px] text-ember'>{message.error}</p>}
-        {message.sources.length === 0 ? null : (
+        {message.showSources ? (
           <div class='flex flex-wrap items-center gap-2 text-[12px] text-ink-3'>
             Sources
             {message.sources.map((source) => (
@@ -47,7 +47,7 @@ const MessageBubble = ({ message }: { message: Message }): JSX.Element => (
               </button>
             ))}
           </div>
-        )}
+        ) : null}
       </div>
     )}
   </li>
@@ -63,6 +63,8 @@ export const AskThread = ({ ask, placeholder }: AskThreadProps): JSX.Element => 
         </Button>
       </div>
     )}
+
+    {ask.data.error === null ? null : <p class='text-[13px] text-ember'>{ask.data.error}</p>}
 
     {ask.data.messages.length === 0 ? (
       <div class='flex flex-col items-start gap-3'>
@@ -105,11 +107,6 @@ export const AskThread = ({ ask, placeholder }: AskThreadProps): JSX.Element => 
       <div class='flex items-center justify-between gap-3'>
         <span class='text-[12px] text-ink-3'>Enter to send, Shift+Enter for a new line</span>
         <div class='flex items-center gap-2'>
-          {ask.status.canClear ? (
-            <Button onClick={ask.actions.onClear} size='sm' variant='ghost'>
-              Clear
-            </Button>
-          ) : null}
           <Button
             disabled={
               !ask.status.aiConfigured || ask.status.sending || ask.data.draft.trim() === ''

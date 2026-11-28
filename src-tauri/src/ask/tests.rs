@@ -1,8 +1,12 @@
 use std::fs;
 use std::path::PathBuf;
 
-use super::context::{render_selection, select_lines};
+use super::context::{
+    library_context, recording_context, render_selection, scope_context, select_lines,
+};
+use super::scope::ResolvedScope;
 use super::*;
+use crate::ai::BUDGET_DIVISORS;
 use crate::storage::repository::{AppRepository, IndexLine, NewRecording};
 
 fn repository(name: &str) -> AppRepository {
@@ -200,7 +204,8 @@ fn recording_context_includes_title_summary_and_timestamped_transcript() {
     assert!(context.text.contains("Keep the price"));
     assert!(context.text.contains("[1:05] Alex: Let's keep the price"));
     assert!(context.text.contains("[2:10] Priya: Agreed"));
-    assert!(context.sources.is_empty());
+    assert!(!context.library);
+    assert_eq!(context.sources.len(), 1);
     assert!(recording_context(&mut repository, "missing", "q", 1).is_err());
 }
 
@@ -238,7 +243,8 @@ fn library_context_tags_matching_recordings_with_excerpts() {
         None,
     );
 
-    let context = library_context(&mut repository, "How much budget did we approve?", 1).unwrap();
+    let context =
+        library_context(&mut repository, "How much budget did we approve?", 1, None).unwrap();
 
     assert_eq!(context.sources.len(), 1);
     assert_eq!(context.sources[0].tag, "S1");
@@ -281,7 +287,7 @@ fn library_context_falls_back_to_recent_summaries_without_a_keyword_match() {
         None,
     );
 
-    let context = library_context(&mut repository, "what happened lately?", 1).unwrap();
+    let context = library_context(&mut repository, "what happened lately?", 1, None).unwrap();
 
     assert_eq!(
         context
@@ -298,7 +304,7 @@ fn library_context_falls_back_to_recent_summaries_without_a_keyword_match() {
 fn library_context_errors_when_there_is_nothing_to_search() {
     let mut repository = repository("nothing");
 
-    assert!(library_context(&mut repository, "anything at all", 1).is_err());
+    assert!(library_context(&mut repository, "anything at all", 1, None).is_err());
 }
 
 #[test]
@@ -335,26 +341,6 @@ fn messages_have_one_leading_system_message_and_alternate_roles() {
 }
 
 #[test]
-fn recognises_context_overflow_errors_from_common_servers() {
-    for error in [
-        r#"AI request failed (400 Bad Request): {"message":"This model's maximum context length is 8192 tokens"}"#,
-        r#"AI request failed (400 Bad Request): {"error":"input is too long for max_model_len=4096"}"#,
-        r#"AI request failed (413 Payload Too Large): too many tokens"#,
-        r#"AI request failed (400 Bad Request): {"error":"exceeds the context window"}"#,
-    ] {
-        assert!(is_context_overflow(error), "{error}");
-    }
-
-    for error in [
-        r#"AI request failed (400 Bad Request): {"message":"System message must be at the beginning."}"#,
-        r#"AI request failed (401 Unauthorized): bad key, context length is fine"#,
-        "AI request failed: connection refused",
-    ] {
-        assert!(!is_context_overflow(error), "{error}");
-    }
-}
-
-#[test]
 fn smaller_divisors_send_less_of_a_long_transcript() {
     let mut repository = repository("divisor");
     let lines: Vec<IndexLine> = (0..1500)
@@ -381,4 +367,202 @@ fn smaller_divisors_send_less_of_a_long_transcript() {
 
     assert!(sizes.windows(2).all(|pair| pair[0] > pair[1]), "{sizes:?}");
     assert!(sizes[3] < 8_000, "{sizes:?}");
+}
+
+fn scope(recordings: &[&str], folders: &[&str], tags: &[&str]) -> AskScope {
+    let owned = |values: &[&str]| values.iter().map(|value| (*value).to_owned()).collect();
+
+    AskScope {
+        recording_ids: owned(recordings),
+        folder_ids: owned(folders),
+        tags: owned(tags),
+    }
+}
+
+fn seeded(name: &str) -> AppRepository {
+    let mut repository = repository(name);
+
+    add_recording(
+        &mut repository,
+        "a",
+        "Budget sync",
+        10,
+        &[line(60.0, "Alex", "The budget for Q4 is approved")],
+        Some("Budget approved."),
+    );
+    add_recording(
+        &mut repository,
+        "b",
+        "Hiring chat",
+        20,
+        &[line(30.0, "Sam", "Budget for two engineers is open")],
+        Some("Hiring plan."),
+    );
+    add_recording(
+        &mut repository,
+        "c",
+        "Offsite",
+        30,
+        &[line(5.0, "Priya", "Budget for the offsite")],
+        None,
+    );
+    repository
+        .upsert_folder(&crate::storage::repository::FolderRow {
+            id: "f1".to_owned(),
+            name: "Clients".to_owned(),
+            default_template_id: String::new(),
+        })
+        .unwrap();
+    repository.set_recording_folder("a", Some("f1")).unwrap();
+    repository.set_recording_folder("b", Some("f1")).unwrap();
+    repository
+        .set_recording_tags("c", &["Planning".to_owned()])
+        .unwrap();
+    repository
+        .set_recording_tags("b", &["planning".to_owned()])
+        .unwrap();
+
+    repository
+}
+
+#[test]
+fn scope_resolves_to_the_union_of_recordings_folders_and_tags() {
+    let repository = seeded("resolve");
+    let only = |scope: AskScope| match scope.resolve(&repository).unwrap() {
+        ResolvedScope::Only(ids) => ids,
+        ResolvedScope::Everything => vec!["everything".to_owned()],
+    };
+
+    assert_eq!(only(scope(&[], &[], &[])), vec!["everything"]);
+    assert_eq!(only(scope(&["c"], &[], &[])), vec!["c"]);
+    assert_eq!(only(scope(&[], &["f1"], &[])), vec!["a", "b"]);
+    assert_eq!(only(scope(&[], &[], &["PLANNING"])), vec!["b", "c"]);
+    assert_eq!(
+        only(scope(&["a"], &["f1"], &["planning"])),
+        vec!["a", "b", "c"]
+    );
+    assert_eq!(only(scope(&["a", "missing"], &[], &[])), vec!["a"]);
+    assert!(scope(&["missing"], &[], &[]).resolve(&repository).is_err());
+    assert!(scope(&[], &["nope"], &["none"])
+        .resolve(&repository)
+        .is_err());
+}
+
+#[test]
+fn scope_validation_trims_deduplicates_and_limits() {
+    let validated = scope(&[" a ", "a", ""], &[], &["Q4", "q4", "  "])
+        .validated()
+        .unwrap();
+
+    assert_eq!(validated.recording_ids, vec!["a"]);
+    assert_eq!(validated.tags, vec!["Q4"]);
+    assert!(scope(&[], &[], &[&"x".repeat(31)]).validated().is_err());
+
+    let many: Vec<String> = (0..201).map(|index| format!("r{index}")).collect();
+
+    assert!(AskScope {
+        recording_ids: many,
+        ..AskScope::default()
+    }
+    .validated()
+    .is_err());
+}
+
+#[test]
+fn scope_context_covers_only_the_chosen_recordings() {
+    let mut repository = seeded("context");
+    let question = "How much is the budget?";
+
+    let folder = scope_context(&mut repository, &scope(&[], &["f1"], &[]), question, 1).unwrap();
+
+    assert!(folder.library);
+    assert_eq!(
+        folder
+            .sources
+            .iter()
+            .map(|source| source.recording_id.as_str())
+            .collect::<Vec<_>>()
+            .len(),
+        2
+    );
+    assert!(!folder.text.contains("offsite"));
+
+    let tagged = scope_context(
+        &mut repository,
+        &scope(&[], &[], &["planning"]),
+        question,
+        1,
+    )
+    .unwrap();
+    let mut ids: Vec<&str> = tagged
+        .sources
+        .iter()
+        .map(|source| source.recording_id.as_str())
+        .collect();
+
+    ids.sort_unstable();
+    assert_eq!(ids, vec!["b", "c"]);
+    assert!(!tagged.text.contains("Q4 is approved"));
+
+    let everything = scope_context(&mut repository, &AskScope::default(), question, 1).unwrap();
+
+    assert_eq!(everything.sources.len(), 3);
+}
+
+#[test]
+fn a_single_recording_scope_sends_its_whole_transcript() {
+    let mut repository = seeded("single");
+    let context = scope_context(&mut repository, &scope(&["a"], &[], &[]), "anything", 1).unwrap();
+
+    assert!(!context.library);
+    assert_eq!(context.sources.len(), 1);
+    assert_eq!(context.sources[0].tag, "S1");
+    assert!(context
+        .text
+        .contains("[1:00] Alex: The budget for Q4 is approved"));
+
+    let via_folder = AskScope {
+        recording_ids: Vec::new(),
+        folder_ids: vec!["f1".to_owned()],
+        tags: Vec::new(),
+    };
+    repository.set_recording_folder("b", None).unwrap();
+
+    assert!(
+        !scope_context(&mut repository, &via_folder, "anything", 1)
+            .unwrap()
+            .library
+    );
+}
+
+#[test]
+fn scoped_library_search_ignores_other_recordings() {
+    let mut repository = seeded("scoped-search");
+    let ids = vec!["c".to_owned()];
+    let hits = repository
+        .search_transcripts_in("\"budget\"", Some(&ids), 10)
+        .unwrap();
+
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].recording_id, "c");
+    assert_eq!(
+        repository
+            .search_transcripts_in("\"budget\"", None, 10)
+            .unwrap()
+            .len(),
+        3
+    );
+    assert!(repository
+        .search_transcripts_in("\"budget\"", Some(&[]), 10)
+        .unwrap()
+        .is_empty());
+
+    let context =
+        library_context(&mut repository, "budget for the offsite", 1, Some(&ids)).unwrap();
+
+    assert!(context
+        .sources
+        .iter()
+        .all(|source| source.recording_id == "c"));
+    assert!(recording_context(&mut repository, "c", "q", 1).is_ok());
 }

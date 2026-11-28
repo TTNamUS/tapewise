@@ -1,3 +1,4 @@
+mod ask;
 mod highlights;
 mod jobs;
 mod organization;
@@ -9,6 +10,7 @@ mod settings;
 mod templates;
 mod webhook;
 
+pub(crate) use ask::{ConversationRow, MessageRow};
 pub(crate) use highlights::Highlight;
 pub(crate) use organization::FolderRow;
 pub(crate) use search::{IndexLine, TranscriptSearchHit};
@@ -149,6 +151,7 @@ impl AppRepository {
         self.ensure_template_schema()?;
         self.ensure_organization_schema()?;
         self.ensure_highlight_schema()?;
+        self.ensure_ask_schema()?;
         self.remove_alignment_stage()
     }
 

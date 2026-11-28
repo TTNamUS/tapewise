@@ -1,28 +1,22 @@
 mod context;
 #[cfg(test)]
+mod conversation_tests;
+mod conversations;
+mod scope;
+#[cfg(test)]
 mod tests;
 
 use serde::{Deserialize, Serialize};
 
 use crate::cloud::chat::ChatMessage;
 
-pub(crate) use context::{library_context, recording_context};
+pub(crate) use context::scope_context;
+pub(crate) use conversations::{
+    history_from, info_from, message_from, new_conversation_id, title_from_question,
+    ConversationDetail, ConversationInfo,
+};
+pub(crate) use scope::AskScope;
 
-/// How much less material to send on each retry after the model says it is too much.
-pub(crate) const BUDGET_DIVISORS: [usize; 4] = [1, 2, 4, 8];
-
-const OVERFLOW_HINTS: [&str; 10] = [
-    "context length",
-    "context_length",
-    "context window",
-    "maximum context",
-    "too many tokens",
-    "token limit",
-    "input is too long",
-    "prompt is too long",
-    "reduce the length",
-    "max_model_len",
-];
 const MAX_TERMS: usize = 12;
 const MAX_HISTORY_TURNS: usize = 8;
 const TURN_CHAR_LIMIT: usize = 4_000;
@@ -111,7 +105,7 @@ Every source is tagged like S1, S2. Cite the moments you rely on as the tag plus
 If the answer is not in the excerpts, say so plainly instead of guessing, and never invent sources. \
 Answer in the language of the question, concisely, using Markdown lists when it helps.";
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AskSource {
     pub(crate) tag: String,
@@ -130,6 +124,8 @@ pub struct AskTurn {
 pub(crate) struct AskContext {
     pub(crate) text: String,
     pub(crate) sources: Vec<AskSource>,
+    /// Excerpts from several recordings (cited as [S2 14:05]) rather than one whole transcript.
+    pub(crate) library: bool,
 }
 
 /// One letter, or two plain ASCII letters (we, is, of): never useful as a search term.
@@ -141,14 +137,6 @@ fn is_too_short(word: &str) -> bool {
             && word
                 .chars()
                 .all(|character| character.is_ascii_alphabetic()))
-}
-
-/// True when an AI provider error says the request was larger than the model's context.
-pub(crate) fn is_context_overflow(error: &str) -> bool {
-    let error = error.to_lowercase();
-
-    (error.contains("400") || error.contains("413"))
-        && OVERFLOW_HINTS.iter().any(|hint| error.contains(hint))
 }
 
 /// Words of a question worth searching for: lowercase, deduplicated, no filler.

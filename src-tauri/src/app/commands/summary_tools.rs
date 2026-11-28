@@ -1,6 +1,6 @@
 use tauri::Manager;
 
-use crate::cloud::chat::ChatEndpoint;
+use crate::ai::provider_endpoint;
 use crate::cloud::followup::draft_followup;
 use crate::domain::types::*;
 use crate::summary_templates::{
@@ -119,33 +119,14 @@ pub async fn generate_followup_email(
         let state = app.state::<ActavocesState>();
         let (directory, chat) = {
             let repository = state.repository()?;
-            let settings = repository.settings().map_err(|error| error.to_string())?;
-
-            if settings.provider_base_url.trim().is_empty()
-                || settings.provider_model.trim().is_empty()
-            {
-                return Err("Set an AI provider URL and model in Settings > AI first".to_owned());
-            }
-
+            let chat = provider_endpoint(&repository)?;
             let recording = repository
                 .recording_by_id(&input.recording_id)
                 .map_err(|error| error.to_string())?
                 .ok_or_else(|| format!("Recording {} was not found", input.recording_id))?;
-            let api_key = repository
-                .read_summary_provider_api_key()
-                .map_err(|error| error.to_string())?
-                .unwrap_or_default();
 
-            (
-                std::path::PathBuf::from(recording.artifact_directory),
-                ChatEndpoint {
-                    base_url: settings.provider_base_url,
-                    model: settings.provider_model,
-                    api_key,
-                },
-            )
+            (std::path::PathBuf::from(recording.artifact_directory), chat)
         };
-
         draft_followup(&chat, &directory)
     })
     .await
