@@ -5,6 +5,11 @@ import { useSettingsPage } from '../components/settings/hooks/useSettingsPage.ho
 import { themeStore } from '../stores/theme.store';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('../services/desktop/share.service', () => ({
+  getWebhookUrl: vi.fn().mockResolvedValue(''),
+  saveWebhookUrl: vi.fn(),
+  testWebhook: vi.fn()
+}));
 vi.mock('../services/desktop/organization.service', () => ({
   listOrganization: vi.fn().mockResolvedValue({ folders: [], recordings: [] }),
   saveFolder: vi.fn(),

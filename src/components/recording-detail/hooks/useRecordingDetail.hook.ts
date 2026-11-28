@@ -11,6 +11,7 @@ import {
   listSummaryTemplates,
   writeTextExport
 } from '../../../services/desktop/recording-content.service';
+import type { BundleFile } from '../../../services/desktop/share.service';
 import { seekStore } from '../../../stores/seek.store';
 import type { RecordingContent, SummaryTemplateInfo } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
@@ -49,6 +50,7 @@ import {
 import { useAudioPlayer } from './useAudioPlayer.hook';
 import { useRecordingHighlights } from './useRecordingHighlights.hook';
 import { useRecordingOrganize } from './useRecordingOrganize.hook';
+import { useRecordingShare } from './useRecordingShare.hook';
 
 export type DetailTab = 'transcript' | 'summary' | 'chat';
 export type TranscriptMode = 'speaker' | 'raw' | 'cleaned';
@@ -287,6 +289,32 @@ export const useRecordingDetail = (id: string) => {
   const durationLabel =
     recording?.durationSeconds == null ? '—' : formatClock(recording.durationSeconds);
 
+  const htmlPage = () =>
+    renderHtml({
+      title: exportTitle,
+      meta: [dateLabel, durationLabel].filter((part) => part !== '' && part !== '—').join(' · '),
+      summaryMarkdown: content.value?.summaryMarkdown ?? null,
+      lines: exportLines
+    });
+
+  const bundleFiles = (): BundleFile[] => [
+    ...(summaryMarkdown === null ? [] : [{ name: 'summary.md', content: summaryMarkdown }]),
+    ...(exportLines.length === 0
+      ? []
+      : (['md', 'txt', 'srt'] as const).map((format) => ({
+          name: `transcript.${format}`,
+          content: renderExport(format, exportTitle, exportLines)
+        }))),
+    { name: 'index.html', content: htmlPage() }
+  ];
+
+  const share = useRecordingShare({
+    recordingId: id,
+    title: exportTitle,
+    buildFiles: bundleFiles,
+    announce: announceExport
+  });
+
   const saveTranscript = async (format: SaveFormat) => {
     try {
       const path = await save({
@@ -300,16 +328,7 @@ export const useRecordingDetail = (id: string) => {
 
       await writeTextExport(
         path,
-        format === 'html'
-          ? renderHtml({
-              title: exportTitle,
-              meta: [dateLabel, durationLabel]
-                .filter((part) => part !== '' && part !== '—')
-                .join(' · '),
-              summaryMarkdown: content.value?.summaryMarkdown ?? null,
-              lines: exportLines
-            })
-          : renderExport(format, exportTitle, exportLines)
+        format === 'html' ? htmlPage() : renderExport(format, exportTitle, exportLines)
       );
       announceExport(true, `Saved .${format}`);
     } catch (error) {
@@ -332,6 +351,7 @@ export const useRecordingDetail = (id: string) => {
     organize,
     highlights,
     ask,
+    share,
     data: {
       recording,
       highlightHotkey: app.data.displayHotkey(HIGHLIGHT_HOTKEY),

@@ -171,6 +171,28 @@ impl AppRepository {
         Ok(assignments.into_values().collect())
     }
 
+    pub(crate) fn folder_name_of(&self, recording_id: &str) -> rusqlite::Result<Option<String>> {
+        Ok(self
+            .connection
+            .query_row(
+                "SELECT f.name FROM recording_folders rf
+                 JOIN folders f ON f.id = rf.folder_id
+                 WHERE rf.recording_id = ?1",
+                params![recording_id],
+                |row| row.get::<_, String>(0),
+            )
+            .ok())
+    }
+
+    pub(crate) fn tags_of(&self, recording_id: &str) -> rusqlite::Result<Vec<String>> {
+        let mut statement = self.connection.prepare(
+            "SELECT tag FROM recording_tags WHERE recording_id = ?1 ORDER BY tag COLLATE NOCASE",
+        )?;
+        let rows = statement.query_map(params![recording_id], |row| row.get::<_, String>(0))?;
+
+        rows.collect()
+    }
+
     /// Default template of the folder a recording is filed in (may be empty).
     pub(crate) fn folder_template(&self, recording_id: &str) -> Option<String> {
         self.connection

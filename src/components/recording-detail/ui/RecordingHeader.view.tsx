@@ -1,4 +1,4 @@
-import { IconFolderOpen, IconPencil, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconFolderOpen, IconPencil, IconRefresh, IconShare, IconTrash } from '@tabler/icons-react';
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
 import { Input } from '../../shared/ui/Input.view';
@@ -52,6 +52,12 @@ export const RecordingHeader = ({ detail, title }: RecordingHeaderProps): JSX.El
         <IconFolderOpen aria-hidden='true' size={15} stroke={1.75} />
         Open folder
       </Button>
+      <Menu
+        ariaLabel='Share'
+        icon={<IconShare aria-hidden='true' size={15} stroke={1.75} />}
+        items={detail.share.items}
+        label='Share'
+      />
       <Menu
         ariaLabel='Re-run summary'
         icon={<IconRefresh aria-hidden='true' size={15} stroke={1.75} />}

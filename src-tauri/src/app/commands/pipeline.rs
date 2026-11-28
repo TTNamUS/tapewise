@@ -66,16 +66,38 @@ pub fn run_pipeline_processing(
     app: &tauri::AppHandle,
     state: &tauri::State<'_, ActavocesState>,
 ) -> Result<(), String> {
-    let mut repository = state.repository()?;
+    let finished = {
+        let mut repository = state.repository()?;
+        let processing: Vec<String> = repository
+            .recordings()
+            .map_err(|error| error.to_string())?
+            .into_iter()
+            .filter(|recording| recording.status == RecordingStatus::Processing)
+            .map(|recording| recording.id)
+            .collect();
 
-    resume_pipeline_jobs(&mut repository, run_worker_command, |repository| {
+        resume_pipeline_jobs(&mut repository, run_worker_command, |repository| {
+            let snapshot = repository.snapshot().map_err(|error| error.to_string())?;
+            emit_snapshot_update(app, &snapshot);
+
+            Ok(())
+        })?;
         let snapshot = repository.snapshot().map_err(|error| error.to_string())?;
         emit_snapshot_update(app, &snapshot);
 
-        Ok(())
-    })?;
-    let snapshot = repository.snapshot().map_err(|error| error.to_string())?;
-    emit_snapshot_update(app, &snapshot);
+        processing
+            .into_iter()
+            .filter(|id| {
+                repository
+                    .recording_by_id(id)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|recording| recording.status == RecordingStatus::Complete)
+            })
+            .collect::<Vec<String>>()
+    };
+
+    super::share::deliver_completed_webhooks(app, &finished);
 
     Ok(())
 }

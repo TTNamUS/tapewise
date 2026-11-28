@@ -7,6 +7,7 @@ mod runtime;
 mod search;
 mod settings;
 mod templates;
+mod webhook;
 
 pub(crate) use highlights::Highlight;
 pub(crate) use organization::FolderRow;

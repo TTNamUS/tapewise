@@ -2,6 +2,7 @@ import type { RecordingContent } from '../types/desktop';
 
 export type ExportFormat = 'txt' | 'md' | 'srt';
 export type SaveFormat = ExportFormat | 'html';
+export type FileFormat = SaveFormat | 'zip';
 
 export interface ExportLine {
   start: number;
@@ -111,7 +112,7 @@ export const renderExport = (format: ExportFormat, title: string, lines: ExportL
   }
 };
 
-export const exportFileName = (title: string, format: SaveFormat): string => {
+export const exportFileName = (title: string, format: FileFormat): string => {
   const safe = title
     .replace(/[\\/:*?"<>|]+/g, ' ')
     .replace(/\s+/g, ' ')

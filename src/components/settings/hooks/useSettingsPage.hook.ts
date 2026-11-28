@@ -16,6 +16,7 @@ import {
 import { useConnectionCheck } from './useConnectionCheck.hook';
 import { useFolders } from './useFolders.hook';
 import { useSummaryTemplates } from './useSummaryTemplates.hook';
+import { useWebhookSettings } from './useWebhookSettings.hook';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'Match system' },
@@ -40,6 +41,7 @@ export const useSettingsPage = (sectionParam?: string) => {
   const connectionChecks = useConnectionCheck(draft);
   const summaryTemplates = useSummaryTemplates();
   const folders = useFolders();
+  const webhook = useWebhookSettings();
 
   return {
     data: {
@@ -47,6 +49,7 @@ export const useSettingsPage = (sectionParam?: string) => {
       connectionChecks,
       summaryTemplates,
       folders,
+      webhook,
       nav: SETTINGS_SECTIONS.map((item) => ({
         id: item.id,
         label: item.label,

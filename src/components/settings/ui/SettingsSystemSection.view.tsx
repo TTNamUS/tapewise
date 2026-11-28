@@ -4,6 +4,7 @@ import { Card } from '../../shared/ui/Card.view';
 import { SectionTitle } from '../../shared/ui/SectionTitle.view';
 import { SettingRow } from '../../shared/ui/SettingRow.view';
 import { useSettingsContext } from '../context/SettingsContext';
+import { SettingsWebhook } from './SettingsWebhook.view';
 
 export const SettingsSystemSection = (): JSX.Element => {
   const { actions, data, status } = useSettingsContext();
@@ -79,6 +80,7 @@ export const SettingsSystemSection = (): JSX.Element => {
           </SettingRow>
         </Card>
       </section>
+      <SettingsWebhook webhook={data.webhook} />
     </div>
   );
 };

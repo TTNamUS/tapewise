@@ -11,9 +11,11 @@ mod import;
 mod organization;
 mod search;
 mod settings;
+mod share;
 mod storage;
 mod summary_templates;
 mod utils;
+mod webhook;
 mod worker;
 
 #[cfg(test)]
@@ -123,6 +125,11 @@ pub fn run() {
             app::commands::cleanup::cleanup_recording_transcript,
             app::commands::search::search_transcripts,
             app::commands::ask::ask_question,
+            app::commands::share::get_webhook_url,
+            app::commands::share::save_webhook_url,
+            app::commands::share::test_webhook,
+            app::commands::share::send_recording_webhook,
+            app::commands::share::write_share_bundle,
             app::commands::audio_import::import_audio_file,
             app::commands::highlights::mark_highlight,
             app::commands::highlights::add_highlight,

@@ -1,3 +1,4 @@
+import { save } from '@tauri-apps/plugin-dialog';
 import { act, renderHook, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppContext } from '../components/app-shell/context/AppContext';
@@ -9,10 +10,17 @@ import {
   getRecordingContent,
   listSummaryTemplates
 } from '../services/desktop/recording-content.service';
+import { writeShareBundle } from '../services/desktop/share.service';
 import { seekStore } from '../stores/seek.store';
 import type { Recording, RecordingContent } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn() }));
+vi.mock('../services/desktop/share.service', () => ({
+  getWebhookUrl: vi.fn().mockResolvedValue(''),
+  sendRecordingWebhook: vi.fn(),
+  writeShareBundle: vi.fn()
+}));
 vi.mock('../services/desktop/highlights.service', () => ({
   HIGHLIGHT_HOTKEY: 'CommandOrControl+Shift+H',
   addHighlight: vi.fn(),
@@ -292,5 +300,28 @@ describe('useRecordingDetail', () => {
 
     act(() => result.current.actions.onTab('nonsense'));
     expect(result.current.data.tab).toBe('transcript');
+  });
+
+  it('builds the share bundle from the summary, the transcript formats and a web page', async () => {
+    vi.mocked(save).mockResolvedValue('C:/out/Weekly sync.zip');
+    vi.mocked(writeShareBundle).mockResolvedValue(5);
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    await waitFor(() => expect(result.current.data.hasUtterances).toBe(true));
+    await act(async () =>
+      result.current.share.items.find((item) => item.label === 'Save bundle (.zip)')?.onSelect()
+    );
+
+    const files = vi.mocked(writeShareBundle).mock.calls[0][2];
+
+    expect(files.map((file) => file.name)).toEqual([
+      'summary.md',
+      'transcript.md',
+      'transcript.txt',
+      'transcript.srt',
+      'index.html'
+    ]);
+    expect(files[0].content).toContain('Ship it');
+    expect(files[4].content).toContain('<title>Weekly sync</title>');
   });
 });

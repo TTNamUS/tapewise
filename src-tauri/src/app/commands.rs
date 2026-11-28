@@ -13,6 +13,7 @@ pub(crate) mod pipeline_cloud;
 pub(crate) mod recordings;
 pub(crate) mod search;
 pub(crate) mod settings;
+pub(crate) mod share;
 pub(crate) mod snapshot;
 pub(crate) mod speaker_labels;
 pub(crate) mod summary_tools;
