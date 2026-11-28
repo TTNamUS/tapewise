@@ -128,3 +128,14 @@ fn editing_a_built_in_overrides_it_and_deleting_the_override_resets_it() {
     assert_eq!(standup.name, "Standup");
     assert_eq!(repository.default_template_id().unwrap(), "standup");
 }
+
+#[test]
+fn local_date_time_formats_a_unix_timestamp() {
+    let repository = repository("local-time");
+    let (date, time) = repository.local_date_time(1_700_000_000).unwrap();
+
+    assert_eq!(date.len(), 10);
+    assert_eq!(&date[4..5], "-");
+    assert_eq!(time.len(), 5);
+    assert_eq!(&time[2..3], ":");
+}

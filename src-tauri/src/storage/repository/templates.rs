@@ -85,6 +85,18 @@ impl AppRepository {
         Ok(())
     }
 
+    /// Local `(YYYY-MM-DD, HH:MM)` for a unix timestamp, using the machine's time zone.
+    pub(crate) fn local_date_time(&self, unix_seconds: i64) -> Option<(String, String)> {
+        self.connection
+            .query_row(
+                "SELECT strftime('%Y-%m-%d', ?1, 'unixepoch', 'localtime'),
+                        strftime('%H:%M', ?1, 'unixepoch', 'localtime')",
+                params![unix_seconds],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+            )
+            .ok()
+    }
+
     pub(crate) fn default_template_id(&self) -> rusqlite::Result<String> {
         self.setting_value(DEFAULT_TEMPLATE_SETTING, "general")
     }

@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import { placeholderToken, SUMMARY_PLACEHOLDERS } from '../../../utils/summary-placeholders';
 import { Badge } from '../../shared/ui/Badge.view';
 import { Button } from '../../shared/ui/Button.view';
 import { Card } from '../../shared/ui/Card.view';
@@ -133,6 +134,14 @@ export const SettingsTemplates = ({ templates }: SettingsTemplatesProps): JSX.El
             placeholder='Summarize this meeting. Use the sections: ## Decisions, ## Action items.'
             value={data.draft.prompt}
           />
+          <p class='flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3'>
+            Placeholders filled in when summarizing:
+            {SUMMARY_PLACEHOLDERS.map((name) => (
+              <code class='rounded-sm bg-canvas-3 px-1 font-mono text-ink-2' key={name}>
+                {placeholderToken(name)}
+              </code>
+            ))}
+          </p>
           <div class='flex items-center gap-2'>
             <Button disabled={status.busy} onClick={actions.onSave} variant='primary'>
               {data.draft.id === null ? 'Create template' : 'Save template'}

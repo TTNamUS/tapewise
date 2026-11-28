@@ -7,6 +7,7 @@ use crate::cloud::transcribe::{
 };
 use crate::domain::types::*;
 use crate::storage::repository::AppRepository;
+use crate::summary_templates::summary_prompt_for;
 
 use super::pipeline::{
     mark_stage_complete, mark_stage_failed, normalized_transcription_context, start_stage,
@@ -96,11 +97,7 @@ pub(super) fn run_cloud_summary_stage(
         base_url: settings.provider_base_url.clone(),
         model: settings.provider_model.clone(),
         api_key,
-        prompt: crate::summary_templates::prompt_for_recording(
-            repository,
-            &recording.id,
-            &settings.summary_prompt,
-        ),
+        prompt: summary_prompt_for(repository, recording, &settings.summary_prompt),
     };
     let artifact_directory = PathBuf::from(&recording.artifact_directory);
     let output = match summarize_recording(&config, &artifact_directory) {

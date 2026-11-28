@@ -1,3 +1,6 @@
+pub(crate) mod placeholders;
+#[cfg(test)]
+mod placeholders_tests;
 #[cfg(test)]
 mod tests;
 
@@ -5,6 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::types::Recording;
 use crate::storage::repository::{AppRepository, CustomTemplate};
 
 pub(crate) const GENERAL_TEMPLATE_ID: &str = "general";
@@ -177,6 +181,17 @@ pub(crate) fn prompt_for_recording(
     };
 
     prompt_for_template(repository, &template_id, general_prompt)
+}
+
+/// The prompt for a recording with `{{placeholders}}` filled in.
+pub(crate) fn summary_prompt_for(
+    repository: &AppRepository,
+    recording: &Recording,
+    general_prompt: &str,
+) -> String {
+    let prompt = prompt_for_recording(repository, &recording.id, general_prompt);
+
+    placeholders::fill_placeholders(&prompt, &placeholders::context_for(repository, recording))
 }
 
 pub(crate) fn prompt_for_template(
