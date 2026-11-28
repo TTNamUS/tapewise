@@ -1,6 +1,7 @@
-import { useSignal } from '@preact/signals';
+import { type Signal, useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { setRecordingFolder } from '../../../services/desktop/organization.service';
 import { searchTranscripts } from '../../../services/desktop/recording-content.service';
 import { seekStore } from '../../../stores/seek.store';
 import type { Recording, TranscriptSearchHit } from '../../../types/desktop';
@@ -8,6 +9,14 @@ import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { recordingPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
 import { useAppContext } from '../../app-shell/context/AppContext';
+import {
+  filingOf,
+  filterByOrganization,
+  tagCounts,
+  UNFILED,
+  unfiledCount
+} from '../../organization/hooks/organization.helpers';
+import { useOrganization } from '../../organization/hooks/useOrganization.hook';
 import {
   canRerunSummary,
   canRetryRecording,
@@ -24,6 +33,7 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 250;
 const MIN_SEARCH_LENGTH = 2;
+const MAX_TAG_CHIPS = 8;
 
 export const useLibrary = () => {
   const app = useAppContext();
@@ -67,73 +77,137 @@ export const useLibrary = () => {
   const summaryEnabled = snapshot.settings.summaryEnabled;
   const busy = app.status.loading.value;
 
-  const row = (recording: Recording) => ({
-    id: recording.id,
-    title: recording.title,
-    dateLabel: formatDay(recording.startedAt),
-    timeLabel: formatTime(recording.startedAt),
-    meta: recordingMeta(recording),
-    status: recordingRowStatus(recording),
-    durationLabel:
-      recording.durationSeconds === null ? '—' : formatClock(recording.durationSeconds),
-    onOpen: () => app.navigation.navigateTo(recordingPath(recording.id)),
-    isRenaming: renameId.value === recording.id,
-    renameValue: renameDraft.value,
-    onRenameInput: (event: JSX.TargetedEvent<HTMLInputElement>) => {
-      renameDraft.value = event.currentTarget.value;
-    },
-    onRenameKeyDown: (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Escape') {
-        renameId.value = null;
-      }
-    },
-    onRenameSubmit: async (event: JSX.TargetedEvent<HTMLFormElement>) => {
-      event.preventDefault();
+  const organization = useOrganization();
+  const folderFilter = useSignal('');
+  const tagFilter = useSignal('');
 
-      if (await actions.renameTitleTo(recording, renameDraft.value)) {
-        renameId.value = null;
-      }
-    },
-    menuItems: [
-      {
-        label: 'Rename',
-        onSelect: () => {
-          renameDraft.value = recording.title;
-          renameId.value = recording.id;
+  const row = (recording: Recording) => {
+    const filing = filingOf(organization.data, recording.id);
+
+    return {
+      folderName: filing.folderName,
+      tags: filing.tags,
+      id: recording.id,
+      title: recording.title,
+      dateLabel: formatDay(recording.startedAt),
+      timeLabel: formatTime(recording.startedAt),
+      meta: recordingMeta(recording),
+      status: recordingRowStatus(recording),
+      durationLabel:
+        recording.durationSeconds === null ? '—' : formatClock(recording.durationSeconds),
+      onOpen: () => app.navigation.navigateTo(recordingPath(recording.id)),
+      isRenaming: renameId.value === recording.id,
+      renameValue: renameDraft.value,
+      onRenameInput: (event: JSX.TargetedEvent<HTMLInputElement>) => {
+        renameDraft.value = event.currentTarget.value;
+      },
+      onRenameKeyDown: (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Escape') {
+          renameId.value = null;
         }
       },
-      {
-        label: 'Open folder',
-        onSelect: () => {
-          void actions.openPath(recording.artifactDirectory);
+      onRenameSubmit: async (event: JSX.TargetedEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (await actions.renameTitleTo(recording, renameDraft.value)) {
+          renameId.value = null;
         }
       },
-      {
-        label: 'Retry jobs',
-        disabled: busy || !canRetryRecording(recording),
-        onSelect: () => {
-          void actions.retry(recording);
+      menuItems: [
+        {
+          label: 'Rename',
+          onSelect: () => {
+            renameDraft.value = recording.title;
+            renameId.value = recording.id;
+          }
+        },
+        {
+          label: 'Open folder',
+          onSelect: () => {
+            void actions.openPath(recording.artifactDirectory);
+          }
+        },
+        {
+          label: 'Retry jobs',
+          disabled: busy || !canRetryRecording(recording),
+          onSelect: () => {
+            void actions.retry(recording);
+          }
+        },
+        {
+          label: 'Re-run summary',
+          disabled: busy || !summaryEnabled || !canRerunSummary(recording),
+          onSelect: () => {
+            void actions.rerunSummary(recording);
+          }
+        },
+        ...organization.data.folders
+          .filter((folder) => folder.id !== filing.folderId)
+          .map((folder) => ({
+            label: `Move to ${folder.name}`,
+            onSelect: () => {
+              void organization.run(() => setRecordingFolder(recording.id, folder.id));
+            }
+          })),
+        ...(filing.folderId === null
+          ? []
+          : [
+              {
+                label: 'Remove from folder',
+                onSelect: () => {
+                  void organization.run(() => setRecordingFolder(recording.id, null));
+                }
+              }
+            ]),
+        {
+          label: 'Delete',
+          danger: true,
+          onSelect: () => {
+            deleteTarget.value = recording;
+          }
         }
-      },
-      {
-        label: 'Re-run summary',
-        disabled: busy || !summaryEnabled || !canRerunSummary(recording),
-        onSelect: () => {
-          void actions.rerunSummary(recording);
-        }
-      },
-      {
-        label: 'Delete',
-        danger: true,
-        onSelect: () => {
-          deleteTarget.value = recording;
-        }
-      }
-    ]
-  });
+      ]
+    };
+  };
 
   const all = snapshot.recordings;
-  const visible = filterRecordings(all, query.value);
+  const visible = filterByOrganization(filterRecordings(all, query.value), organization.data, {
+    folder: folderFilter.value,
+    tag: tagFilter.value
+  });
+  const toggleFilter = (filter: Signal<string>, value: string) => {
+    filter.value = filter.value === value ? '' : value;
+  };
+  const unfiled = unfiledCount(organization.data, all);
+  const folderChips = [
+    ...organization.data.folders.map((folder) => ({
+      key: folder.id,
+      label: folder.name,
+      count: folder.recordingCount,
+      active: folderFilter.value === folder.id,
+      onSelect: () => toggleFilter(folderFilter, folder.id)
+    })),
+    ...(organization.data.folders.length > 0 && unfiled > 0
+      ? [
+          {
+            key: UNFILED,
+            label: 'Unfiled',
+            count: unfiled,
+            active: folderFilter.value === UNFILED,
+            onSelect: () => toggleFilter(folderFilter, UNFILED)
+          }
+        ]
+      : [])
+  ];
+  const tagChips = tagCounts(organization.data)
+    .slice(0, MAX_TAG_CHIPS)
+    .map((item) => ({
+      key: item.tag.toLowerCase(),
+      label: item.tag,
+      count: item.count,
+      active: tagFilter.value.toLowerCase() === item.tag.toLowerCase(),
+      onSelect: () => toggleFilter(tagFilter, item.tag)
+    }));
   const processing =
     all.find((recording) => recordingRowStatus(recording) === 'processing') ?? null;
   const count = all.length;
@@ -147,6 +221,8 @@ export const useLibrary = () => {
     data: {
       query: query.value,
       subtitle: `${count} ${count === 1 ? 'recording' : 'recordings'}, all on this computer.`,
+      folderChips,
+      tagChips,
       transcriptMatches: [...hitGroups.entries()].map(([recordingId, hits]) => ({
         recordingId,
         title: hits[0].title,

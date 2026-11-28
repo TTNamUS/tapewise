@@ -2,11 +2,17 @@ import { act, renderHook, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppContext } from '../components/app-shell/context/AppContext';
 import { useLibrary } from '../components/library/hooks/useLibrary.hook';
+import { listOrganization, setRecordingFolder } from '../services/desktop/organization.service';
 import { searchTranscripts } from '../services/desktop/recording-content.service';
+import { organizationStore } from '../stores/organization.store';
 import { seekStore } from '../stores/seek.store';
 import type { Recording } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('../services/desktop/organization.service', () => ({
+  listOrganization: vi.fn(),
+  setRecordingFolder: vi.fn()
+}));
 vi.mock('../services/desktop/recording-content.service', () => ({
   searchTranscripts: vi.fn().mockResolvedValue([])
 }));
@@ -46,8 +52,18 @@ const actions = {
 const navigateTo = vi.fn();
 let recordings: Recording[] = [];
 
+const organization = {
+  folders: [
+    { id: 'f1', name: 'Clients', defaultTemplateId: '', recordingCount: 1 },
+    { id: 'f2', name: 'Internal', defaultTemplateId: '', recordingCount: 0 }
+  ],
+  recordings: [{ recordingId: 'a', folderId: 'f1', tags: ['budget'] }]
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
+  organizationStore.data.value = { folders: [], recordings: [] };
+  vi.mocked(listOrganization).mockResolvedValue({ folders: [], recordings: [] });
   recordings = [make('a', 'Weekly sync'), make('b', 'Design review', 'processing')];
   vi.mocked(useAppContext).mockImplementation(
     () =>
@@ -156,5 +172,56 @@ describe('useLibrary', () => {
 
     rowById(result, 'a')?.onOpen();
     expect(navigateTo).toHaveBeenCalledWith('/recordings/a');
+  });
+
+  it('filters by folder, unfiled and tag chips, toggling them off again', async () => {
+    vi.mocked(listOrganization).mockResolvedValue(organization);
+    const { result } = renderHook(() => useLibrary());
+    const ids = () => result.current.data.groups.flatMap((group) => group.rows.map((r) => r.id));
+
+    await waitFor(() => expect(result.current.data.folderChips).toHaveLength(3));
+    expect(result.current.data.folderChips.map((chip) => [chip.label, chip.count])).toEqual([
+      ['Clients', 1],
+      ['Internal', 0],
+      ['Unfiled', 1]
+    ]);
+    expect(result.current.data.tagChips.map((chip) => chip.label)).toEqual(['budget']);
+
+    act(() => result.current.data.folderChips[0].onSelect());
+    expect(ids()).toEqual(['a']);
+    expect(rowById(result, 'a')?.folderName).toBe('Clients');
+    expect(rowById(result, 'a')?.tags).toEqual(['budget']);
+
+    act(() => result.current.data.folderChips[0].onSelect());
+    expect(ids()).toEqual(['a', 'b']);
+
+    act(() => result.current.data.folderChips[2].onSelect());
+    expect(ids()).toEqual(['b']);
+
+    act(() => result.current.data.folderChips[2].onSelect());
+    act(() => result.current.data.tagChips[0].onSelect());
+    expect(ids()).toEqual(['a']);
+  });
+
+  it('offers move-to-folder and remove-from-folder in the row menu', async () => {
+    vi.mocked(listOrganization).mockResolvedValue(organization);
+    vi.mocked(setRecordingFolder).mockResolvedValue(organization);
+    const { result } = renderHook(() => useLibrary());
+
+    await waitFor(() => expect(result.current.data.folderChips).toHaveLength(3));
+
+    const labels = (id: string) => rowById(result, id)?.menuItems.map((item) => item.label);
+
+    expect(labels('a')).toContain('Move to Internal');
+    expect(labels('a')).toContain('Remove from folder');
+    expect(labels('a')).not.toContain('Move to Clients');
+    expect(labels('b')).not.toContain('Remove from folder');
+
+    await act(async () =>
+      rowById(result, 'b')
+        ?.menuItems.find((item) => item.label === 'Move to Clients')
+        ?.onSelect()
+    );
+    expect(setRecordingFolder).toHaveBeenCalledWith('b', 'f1');
   });
 });

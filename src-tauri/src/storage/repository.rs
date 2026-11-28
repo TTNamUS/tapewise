@@ -1,4 +1,5 @@
 mod jobs;
+mod organization;
 mod queries;
 mod recordings;
 mod runtime;
@@ -6,6 +7,7 @@ mod search;
 mod settings;
 mod templates;
 
+pub(crate) use organization::FolderRow;
 pub(crate) use search::{IndexLine, TranscriptSearchHit};
 pub(crate) use templates::CustomTemplate;
 
@@ -142,6 +144,7 @@ impl AppRepository {
         )?;
         self.ensure_search_schema()?;
         self.ensure_template_schema()?;
+        self.ensure_organization_schema()?;
         self.remove_alignment_stage()
     }
 

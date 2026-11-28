@@ -265,3 +265,27 @@ export interface SummaryTemplateInput {
   description: string;
   prompt: string;
 }
+
+export interface FolderInfo {
+  id: string;
+  name: string;
+  defaultTemplateId: string;
+  recordingCount: number;
+}
+
+export interface RecordingOrganization {
+  recordingId: string;
+  folderId: string | null;
+  tags: string[];
+}
+
+export interface Organization {
+  folders: FolderInfo[];
+  recordings: RecordingOrganization[];
+}
+
+export interface FolderInput {
+  id: string | null;
+  name: string;
+  defaultTemplateId: string;
+}

@@ -5,6 +5,7 @@ mod cloud;
 mod diagnostics;
 mod diarization;
 mod domain;
+mod organization;
 mod search;
 mod settings;
 mod storage;
@@ -118,6 +119,11 @@ pub fn run() {
             app::commands::settings::setup_speaker_labels,
             app::commands::cleanup::cleanup_recording_transcript,
             app::commands::search::search_transcripts,
+            app::commands::organization::list_organization,
+            app::commands::organization::save_folder,
+            app::commands::organization::delete_folder,
+            app::commands::organization::set_recording_folder,
+            app::commands::organization::set_recording_tags,
             app::commands::summary_tools::list_summary_templates,
             app::commands::summary_tools::save_summary_template,
             app::commands::summary_tools::delete_summary_template,

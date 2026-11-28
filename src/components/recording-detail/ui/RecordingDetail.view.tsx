@@ -10,6 +10,7 @@ import { AudioPlayer } from './AudioPlayer.view';
 import { FilesPanel } from './FilesPanel.view';
 import { PipelinePanel } from './PipelinePanel.view';
 import { RecordingHeader } from './RecordingHeader.view';
+import { RecordingOrganize } from './RecordingOrganize.view';
 import { SpeakerChips } from './SpeakerChips.view';
 import { SpeakersPanel } from './SpeakersPanel.view';
 import { SummaryView } from './SummaryView.view';
@@ -48,6 +49,7 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
     ) : (
       <>
         <RecordingHeader detail={detail} title={detail.data.recording.title} />
+        <RecordingOrganize detail={detail} />
         <SpeakerChips detail={detail} />
         <TalkTimeBar detail={detail} />
 

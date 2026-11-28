@@ -8,6 +8,7 @@ import { Kbd } from '../../shared/ui/Kbd.view';
 import { PageHeader } from '../../shared/ui/PageHeader.view';
 import { SectionTitle } from '../../shared/ui/SectionTitle.view';
 import type { LibraryModel } from '../hooks/useLibrary.hook';
+import { LibraryFilters } from './LibraryFilters.view';
 import { NowProcessingCard } from './NowProcessingCard.view';
 import { RecordingRow } from './RecordingRow.view';
 import { TranscriptMatchRow } from './TranscriptMatchRow.view';
@@ -45,6 +46,8 @@ export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
     {library.data.nowProcessing === null ? null : (
       <NowProcessingCard processing={library.data.nowProcessing} />
     )}
+
+    {library.status.isEmpty ? null : <LibraryFilters library={library} />}
 
     {library.status.isEmpty ? (
       <EmptyState

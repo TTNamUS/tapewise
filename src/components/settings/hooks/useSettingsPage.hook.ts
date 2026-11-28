@@ -14,6 +14,7 @@ import {
   speakerLabelsInfo
 } from './settings.helpers';
 import { useConnectionCheck } from './useConnectionCheck.hook';
+import { useFolders } from './useFolders.hook';
 import { useSummaryTemplates } from './useSummaryTemplates.hook';
 
 const THEME_OPTIONS = [
@@ -38,12 +39,14 @@ export const useSettingsPage = (sectionParam?: string) => {
   const validationErrors = app.data.settingsValidationErrors.value;
   const connectionChecks = useConnectionCheck(draft);
   const summaryTemplates = useSummaryTemplates();
+  const folders = useFolders();
 
   return {
     data: {
       section,
       connectionChecks,
       summaryTemplates,
+      folders,
       nav: SETTINGS_SECTIONS.map((item) => ({
         id: item.id,
         label: item.label,

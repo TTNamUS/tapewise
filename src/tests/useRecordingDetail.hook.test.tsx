@@ -12,6 +12,12 @@ import { seekStore } from '../stores/seek.store';
 import type { Recording, RecordingContent } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('../services/desktop/organization.service', () => ({
+  listOrganization: vi.fn().mockResolvedValue({ folders: [], recordings: [] }),
+  saveFolder: vi.fn(),
+  setRecordingFolder: vi.fn(),
+  setRecordingTags: vi.fn()
+}));
 vi.mock('../services/desktop/recording-content.service', () => ({
   getRecordingContent: vi.fn(),
   cleanupRecordingTranscript: vi.fn(),

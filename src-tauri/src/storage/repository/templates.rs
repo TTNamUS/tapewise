@@ -78,7 +78,16 @@ impl AppRepository {
         self.connection
             .execute("DELETE FROM summary_templates WHERE id = ?1", params![id])?;
 
-        if id.starts_with("custom-") && self.default_template_id()? == id {
+        if !id.starts_with("custom-") {
+            return Ok(());
+        }
+
+        self.connection.execute(
+            "UPDATE folders SET default_template_id = '' WHERE default_template_id = ?1",
+            params![id],
+        )?;
+
+        if self.default_template_id()? == id {
             self.set_setting(DEFAULT_TEMPLATE_SETTING, "general")?;
         }
 

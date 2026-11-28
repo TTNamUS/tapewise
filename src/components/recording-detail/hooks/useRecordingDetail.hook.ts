@@ -45,6 +45,7 @@ import {
   utteranceIndexAt
 } from './transcript.helpers';
 import { useAudioPlayer } from './useAudioPlayer.hook';
+import { useRecordingOrganize } from './useRecordingOrganize.hook';
 
 export type DetailTab = 'transcript' | 'summary';
 export type TranscriptMode = 'speaker' | 'raw' | 'cleaned';
@@ -291,7 +292,10 @@ export const useRecordingDetail = (id: string) => {
     }
   };
 
+  const organize = useRecordingOrganize(id);
+
   return {
+    organize,
     data: {
       recording,
       dateLabel,

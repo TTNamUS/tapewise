@@ -165,8 +165,9 @@ pub(crate) fn is_known_template(
             .is_some())
 }
 
-/// Picks the prompt for a recording: its own template, else the default
-/// template, else the general prompt. Unknown ids fall back to general.
+/// Picks the prompt for a recording: its own template, else its folder's
+/// template, else the default template, else the general prompt. Unknown ids
+/// fall back to general.
 pub(crate) fn prompt_for_recording(
     repository: &AppRepository,
     recording_id: &str,
@@ -176,7 +177,9 @@ pub(crate) fn prompt_for_recording(
         .summary_template(recording_id)
         .unwrap_or_default();
     let template_id = match own.is_empty() {
-        true => repository.default_template_id().unwrap_or_default(),
+        true => repository
+            .folder_template(recording_id)
+            .unwrap_or_else(|| repository.default_template_id().unwrap_or_default()),
         false => own,
     };
 

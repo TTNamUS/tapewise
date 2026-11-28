@@ -3,6 +3,7 @@ pub(crate) mod connection;
 pub(crate) mod content;
 pub(crate) mod export;
 pub(crate) mod models;
+pub(crate) mod organization;
 pub(crate) mod overlay;
 pub(crate) mod pipeline;
 pub(crate) mod pipeline_cloud;
