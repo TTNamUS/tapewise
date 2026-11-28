@@ -6,10 +6,10 @@ interface AppLogoProps {
 }
 
 const BARS = [
-  { x: 2.5, height: 5 },
-  { x: 5.5, height: 10 },
-  { x: 8.5, height: 7 },
-  { x: 11.5, height: 12 }
+  { x: 3.5, height: 5 },
+  { x: 6.5, height: 10 },
+  { x: 9.5, height: 7 },
+  { x: 12.5, height: 12 }
 ];
 
 export const AppLogo = ({ class: classProp }: AppLogoProps): JSX.Element => (
