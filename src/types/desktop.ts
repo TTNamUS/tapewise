@@ -289,3 +289,15 @@ export interface FolderInput {
   name: string;
   defaultTemplateId: string;
 }
+
+export interface Highlight {
+  id: number;
+  recordingId: string;
+  seconds: number;
+  note: string;
+}
+
+export interface HighlightAdded {
+  recordingId: string;
+  seconds: number;
+}

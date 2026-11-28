@@ -70,8 +70,17 @@ export const ShellSidebar = ({ shell }: ShellSidebarProps): JSX.Element => (
         data={shell.data.worker}
       />
       <RecordCard
-        actions={{ onStart: shell.actions.startRecording, onStop: shell.actions.stopRecording }}
-        data={{ elapsedLabel: shell.data.elapsedLabel, hotkey: shell.data.hotkey }}
+        actions={{
+          onStart: shell.actions.startRecording,
+          onStop: shell.actions.stopRecording,
+          onMark: shell.actions.markMoment
+        }}
+        data={{
+          elapsedLabel: shell.data.elapsedLabel,
+          hotkey: shell.data.hotkey,
+          highlightHotkey: shell.data.highlightHotkey,
+          markedLabel: shell.data.markedLabel
+        }}
         status={{ isRecording: shell.status.isRecording, loading: shell.status.loading }}
       />
       <div class='flex items-center justify-between px-1 text-[12px] text-ink-3'>

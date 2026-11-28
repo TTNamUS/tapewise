@@ -1,3 +1,8 @@
+import { useSignal } from '@preact/signals';
+import { listen } from '@tauri-apps/api/event';
+import { useEffect } from 'preact/hooks';
+import { HIGHLIGHT_HOTKEY, markHighlight } from '../../../services/desktop/highlights.service';
+import type { HighlightAdded } from '../../../types/desktop';
 import { formatClock } from '../../../utils/format';
 import { ACTIVITY_PATH, isRouteActive, navRoutes } from '../../../utils/routes';
 import { useElapsedSeconds } from '../../shared/hooks/useElapsedSeconds.hook';
@@ -12,6 +17,28 @@ export const useShell = () => {
   const snapshot = app.data.snapshot.value;
   const isRecording = app.status.isRecording.value;
   const elapsed = useElapsedSeconds(snapshot.activeRecording?.startedAt ?? null);
+
+  const marked = useSignal<string | null>(null);
+
+  useEffect(() => {
+    if (!('__TAURI_INTERNALS__' in window)) {
+      return;
+    }
+
+    let timer = 0;
+    const added = listen<HighlightAdded>('highlight-added', (event) => {
+      marked.value = `Marked ${formatClock(event.payload.seconds)}`;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        marked.value = null;
+      }, 2500);
+    });
+
+    return () => {
+      window.clearTimeout(timer);
+      void added.then((unlisten) => unlisten());
+    };
+  }, []);
 
   const activeJobCount = app.data.activeJobs.value.length;
   const sortformer = app.data.sortformerProgress.value;
@@ -29,6 +56,8 @@ export const useShell = () => {
       })),
       appVersion: app.data.appVersion.value,
       hotkey: app.data.displayHotkey(snapshot.settings.hotkey),
+      highlightHotkey: app.data.displayHotkey(HIGHLIGHT_HOTKEY),
+      markedLabel: marked.value,
       worker: workerPillInfo(snapshot.desktop, snapshot.settings),
       elapsedLabel: formatClock(elapsed),
       themeIsDark: theme.resolved === 'dark'
@@ -49,6 +78,14 @@ export const useShell = () => {
       openSystemSettings: () => navigateTo('/settings/transcription'),
       startRecording: app.actions.startRecording,
       stopRecording: app.actions.stopRecording,
+      markMoment: () => {
+        void markHighlight().catch(() => {
+          marked.value = 'Could not mark';
+          window.setTimeout(() => {
+            marked.value = null;
+          }, 2500);
+        });
+      },
       saveSettings: app.actions.saveSettings,
       discardSettings: app.actions.discardSettings,
       dismissError: app.actions.dismissError,

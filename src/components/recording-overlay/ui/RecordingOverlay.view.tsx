@@ -20,7 +20,9 @@ export const RecordingOverlayView = ({ overlay }: RecordingOverlayViewProps): JS
           <span class='rec-dot h-2.5 w-2.5 shrink-0 rounded-full bg-ember' />
           <span class='font-mono text-sm tabular-nums'>{overlay.data.elapsedLabel}</span>
           <span class='truncate text-[12px] text-ink-3'>
-            {overlay.status.stopping.value ? 'Stopping…' : 'Recording'}
+            {overlay.status.stopping.value
+              ? 'Stopping…'
+              : (overlay.data.markedLabel ?? 'Recording')}
           </span>
         </span>
         <Button

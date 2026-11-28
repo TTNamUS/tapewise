@@ -214,6 +214,10 @@ impl AppRepository {
             ",
             params![recording_id],
         )?;
+        self.connection.execute(
+            "DELETE FROM recording_highlights WHERE recording_id = ?1",
+            params![recording_id],
+        )?;
 
         if delete_artifacts {
             remove_artifact_directory(&recording.artifact_directory)?;

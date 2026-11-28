@@ -1,11 +1,17 @@
+import { IconBookmark } from '@tabler/icons-react';
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
 import { Kbd } from '../../shared/ui/Kbd.view';
 
 interface RecordCardProps {
-  data: { elapsedLabel: string; hotkey: string };
+  data: {
+    elapsedLabel: string;
+    hotkey: string;
+    highlightHotkey: string;
+    markedLabel: string | null;
+  };
   status: { isRecording: boolean; loading: boolean };
-  actions: { onStart: () => void; onStop: () => void };
+  actions: { onStart: () => void; onStop: () => void; onMark: () => void };
 }
 
 export const RecordCard = ({ data, status, actions }: RecordCardProps): JSX.Element =>
@@ -18,6 +24,13 @@ export const RecordCard = ({ data, status, actions }: RecordCardProps): JSX.Elem
         </span>
         <span class='font-mono text-sm tabular-nums'>{data.elapsedLabel}</span>
       </div>
+      <Button onClick={actions.onMark} variant='outline'>
+        <IconBookmark aria-hidden='true' size={15} stroke={1.75} />
+        {data.markedLabel ?? 'Mark moment'}
+      </Button>
+      <p class='flex items-center gap-1.5 text-[12px] text-ink-3'>
+        or press <Kbd>{data.highlightHotkey}</Kbd>
+      </p>
       <Button disabled={status.loading} onClick={actions.onStop} variant='ember'>
         <span class='h-2.5 w-2.5 rounded-xs bg-on-ember' />
         Stop

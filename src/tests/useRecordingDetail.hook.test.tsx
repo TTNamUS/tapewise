@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppContext } from '../components/app-shell/context/AppContext';
 import { useRecordingDetail } from '../components/recording-detail/hooks/useRecordingDetail.hook';
+import { listHighlights } from '../services/desktop/highlights.service';
 import {
   cleanupRecordingTranscript,
   generateFollowupEmail,
@@ -12,6 +13,14 @@ import { seekStore } from '../stores/seek.store';
 import type { Recording, RecordingContent } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('../services/desktop/highlights.service', () => ({
+  HIGHLIGHT_HOTKEY: 'CommandOrControl+Shift+H',
+  addHighlight: vi.fn(),
+  deleteHighlight: vi.fn(),
+  exportAudioClip: vi.fn(),
+  listHighlights: vi.fn().mockResolvedValue([]),
+  updateHighlightNote: vi.fn()
+}));
 vi.mock('../services/desktop/organization.service', () => ({
   listOrganization: vi.fn().mockResolvedValue({ folders: [], recordings: [] }),
   saveFolder: vi.fn(),
@@ -114,7 +123,7 @@ beforeEach(() => {
   vi.mocked(useAppContext).mockImplementation(
     () =>
       ({
-        data: { snapshot: fake.snapshot },
+        data: { snapshot: fake.snapshot, displayHotkey: (value: string) => value },
         status: { loading: { value: false } },
         actions: fake.actions,
         navigation: { navigateTo: fake.navigateTo }
@@ -253,5 +262,22 @@ describe('useRecordingDetail', () => {
     expect(result.current.data.activeLine).toBeNull();
     expect(seekStore.pending.value).not.toBeNull();
     seekStore.pending.value = null;
+  });
+
+  it('flags the transcript lines that have a highlight', async () => {
+    vi.mocked(listHighlights).mockResolvedValue([
+      { id: 1, recordingId: 'r1', seconds: 5, note: '' }
+    ]);
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    await waitFor(() => expect(result.current.highlights.data.items).toHaveLength(1));
+
+    const marked = result.current.data.groups.flatMap((group) =>
+      group.lines.filter((line) => line.marked).map((line) => line.text)
+    );
+
+    expect(marked).toEqual(['there']);
+    expect(result.current.data.highlightHotkey).toBe('CommandOrControl+Shift+H');
+    vi.mocked(listHighlights).mockResolvedValue([]);
   });
 });

@@ -5,6 +5,7 @@ mod cloud;
 mod diagnostics;
 mod diarization;
 mod domain;
+mod highlights;
 mod import;
 mod organization;
 mod search;
@@ -121,6 +122,12 @@ pub fn run() {
             app::commands::cleanup::cleanup_recording_transcript,
             app::commands::search::search_transcripts,
             app::commands::audio_import::import_audio_file,
+            app::commands::highlights::mark_highlight,
+            app::commands::highlights::add_highlight,
+            app::commands::highlights::list_highlights,
+            app::commands::highlights::update_highlight_note,
+            app::commands::highlights::delete_highlight,
+            app::commands::highlights::export_audio_clip,
             app::commands::organization::list_organization,
             app::commands::organization::save_folder,
             app::commands::organization::delete_folder,

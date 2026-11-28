@@ -12,6 +12,7 @@ use crate::domain::types::*;
 use crate::storage::repository::{AppRepository, NewRecording};
 use crate::utils::{lock_error, unix_timestamp};
 
+use super::highlights::sync_highlight_hotkey;
 use super::overlay::sync_recording_overlay;
 use super::pipeline::{emit_snapshot_update, spawn_pipeline_processing};
 use super::speaker_labels::rewrite_speaker_label;
@@ -38,6 +39,7 @@ pub async fn start_recording(app: tauri::AppHandle) -> Result<AppSnapshot, Strin
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, true);
+    sync_highlight_hotkey(&app, true);
     emit_snapshot_update(&app, &snapshot);
 
     Ok(snapshot)
@@ -64,6 +66,7 @@ pub async fn stop_recording(app: tauri::AppHandle) -> Result<AppSnapshot, String
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, false);
+    sync_highlight_hotkey(&app, false);
     emit_snapshot_update(&app, &snapshot);
     spawn_pipeline_processing(app);
 
@@ -329,6 +332,7 @@ pub async fn toggle_recording_lifecycle_background(
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, snapshot.active_recording.is_some());
+    sync_highlight_hotkey(&app, snapshot.active_recording.is_some());
     emit_snapshot_update(&app, &snapshot);
     if snapshot.active_recording.is_none() {
         spawn_pipeline_processing(app);

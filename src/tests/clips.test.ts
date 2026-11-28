@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { clipFileName, clipRangeAround } from '../utils/clips';
+
+describe('clipRangeAround', () => {
+  it('starts a little before the moment and runs longer after it', () => {
+    expect(clipRangeAround(100, 600)).toEqual({ start: 90, end: 130 });
+  });
+
+  it('stays inside the recording', () => {
+    expect(clipRangeAround(4, 600)).toEqual({ start: 0, end: 34 });
+    expect(clipRangeAround(590, 600)).toEqual({ start: 580, end: 600 });
+  });
+
+  it('does not clamp the end when the duration is unknown', () => {
+    expect(clipRangeAround(50, null)).toEqual({ start: 40, end: 80 });
+  });
+});
+
+describe('clipFileName', () => {
+  it('builds a safe wav name with the moment in it', () => {
+    expect(clipFileName('Weekly: sync?', 125)).toBe('Weekly sync 2m05s.wav');
+    expect(clipFileName('  ', 5)).toBe('clip 0m05s.wav');
+  });
+});

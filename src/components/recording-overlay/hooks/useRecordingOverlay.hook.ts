@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { useEffect } from 'preact/hooks';
 import { getAppSnapshot, stopRecording } from '../../../services/desktop/app.service';
 import { appErrorSignal } from '../../../stores/app.store';
-import type { AppSettings, AppSnapshot } from '../../../types/desktop';
+import type { AppSettings, AppSnapshot, HighlightAdded } from '../../../types/desktop';
 import { formatClock } from '../../../utils/format';
 import { useElapsedSeconds } from '../../shared/hooks/useElapsedSeconds.hook';
 
@@ -20,6 +20,7 @@ export const useRecordingOverlay = () => {
   const displayMode = useSignal<AppSettings['overlayDisplayMode']>('full');
   const overlaySyncReceived = useSignal(false);
   const startedAt = useSignal<string | null>(null);
+  const markedLabel = useSignal<string | null>(null);
   const elapsed = useElapsedSeconds(startedAt.value);
 
   const handleStopRecording = async () => {
@@ -65,7 +66,18 @@ export const useRecordingOverlay = () => {
       }
     );
 
+    let flashTimer = 0;
+    const highlightListener = listen<HighlightAdded>('highlight-added', (event) => {
+      markedLabel.value = `Marked ${formatClock(event.payload.seconds)}`;
+      window.clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => {
+        markedLabel.value = null;
+      }, 2500);
+    });
+
     return () => {
+      window.clearTimeout(flashTimer);
+      void highlightListener.then((unlisten) => unlisten());
       void snapshotListener.then((unlisten) => unlisten());
       void overlaySyncListener.then((unlisten) => unlisten());
     };
@@ -73,7 +85,8 @@ export const useRecordingOverlay = () => {
 
   return {
     data: {
-      elapsedLabel: formatClock(elapsed)
+      elapsedLabel: formatClock(elapsed),
+      markedLabel: markedLabel.value
     },
     status: {
       displayMode,

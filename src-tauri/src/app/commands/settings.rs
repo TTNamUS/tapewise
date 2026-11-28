@@ -174,6 +174,12 @@ pub fn refresh_global_hotkey(app: &tauri::AppHandle) -> Result<(), String> {
     };
     let status = register_global_hotkey(app, &hotkey);
     let mut repository = state.repository()?;
+    let recording = repository
+        .active_recording()
+        .map_err(|error| error.to_string())?
+        .is_some();
+
+    super::highlights::sync_highlight_hotkey(app, recording);
     let mut desktop_status = repository
         .desktop_runtime_status()
         .map_err(|error| error.to_string())?;

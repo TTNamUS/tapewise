@@ -2,6 +2,7 @@ import { useSignal } from '@preact/signals';
 import { save } from '@tauri-apps/plugin-dialog';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { HIGHLIGHT_HOTKEY } from '../../../services/desktop/highlights.service';
 import {
   audioSourceUrl,
   cleanupRecordingTranscript,
@@ -45,6 +46,7 @@ import {
   utteranceIndexAt
 } from './transcript.helpers';
 import { useAudioPlayer } from './useAudioPlayer.hook';
+import { useRecordingHighlights } from './useRecordingHighlights.hook';
 import { useRecordingOrganize } from './useRecordingOrganize.hook';
 
 export type DetailTab = 'transcript' | 'summary';
@@ -209,11 +211,27 @@ export const useRecordingDetail = (id: string) => {
 
   const exportLines = exportLinesFrom(content.value, mode.value === 'cleaned');
   const exportTitle = recording?.title ?? '';
+  const highlights = useRecordingHighlights({
+    recordingId: id,
+    title: exportTitle,
+    audioAvailable: player.available,
+    currentTime: player.currentTime,
+    duration: player.duration,
+    refreshKey: contentKey,
+    onSeek: player.playFrom,
+    announce: announceExport
+  });
+  const markedLines = new Set(
+    highlights.data.items.map((item) => utteranceIndexAt(utterances, item.seconds))
+  );
 
   const cleanedUtterances = (content.value?.cleanedLines ?? []).map((line) => ({
     ...line,
     speaker: line.speaker ?? ''
   }));
+  const markedCleanedLines = new Set(
+    highlights.data.items.map((item) => utteranceIndexAt(cleanedUtterances, item.seconds))
+  );
 
   const summaryMarkdown = content.value?.summaryMarkdown ?? null;
   const summaryParts = summaryMarkdown === null ? null : splitSummary(summaryMarkdown);
@@ -296,8 +314,10 @@ export const useRecordingDetail = (id: string) => {
 
   return {
     organize,
+    highlights,
     data: {
       recording,
+      highlightHotkey: app.data.displayHotkey(HIGHLIGHT_HOTKEY),
       dateLabel,
       durationLabel,
       status: recording === null ? ('idle' as const) : recordingRowStatus(recording),
@@ -335,6 +355,7 @@ export const useRecordingDetail = (id: string) => {
           index: line.index,
           text: line.text,
           timeLabel: formatClock(line.start),
+          marked: markedLines.has(line.index),
           onSeek: () => player.playFrom(line.start)
         }))
       })),
@@ -368,6 +389,7 @@ export const useRecordingDetail = (id: string) => {
           index: line.index,
           text: line.text,
           timeLabel: formatClock(line.start),
+          marked: markedCleanedLines.has(line.index),
           onSeek: () => player.playFrom(line.start)
         }))
       })),

@@ -3,6 +3,7 @@ pub(crate) mod cleanup;
 pub(crate) mod connection;
 pub(crate) mod content;
 pub(crate) mod export;
+pub(crate) mod highlights;
 pub(crate) mod models;
 pub(crate) mod organization;
 pub(crate) mod overlay;

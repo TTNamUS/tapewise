@@ -1,3 +1,4 @@
+import { IconBookmark } from '@tabler/icons-react';
 import { clsx } from 'clsx';
 import type { JSX } from 'preact';
 import { Markdown } from '../../shared/ui/Markdown.view';
@@ -40,6 +41,15 @@ const GroupedLines = ({ activeLine, groups }: GroupedLinesProps): JSX.Element =>
             >
               {line.timeLabel}
             </button>
+            {line.marked ? (
+              <IconBookmark
+                aria-label='Highlighted moment'
+                className='mt-1 shrink-0 text-ember'
+                fill='currentColor'
+                size={14}
+                stroke={1.75}
+              />
+            ) : null}
             <p class='text-[15px]'>{line.text}</p>
           </div>
         ))}

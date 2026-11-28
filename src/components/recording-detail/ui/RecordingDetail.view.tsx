@@ -8,6 +8,7 @@ import { Tabs } from '../../shared/ui/Tabs.view';
 import type { RecordingDetailModel } from '../hooks/useRecordingDetail.hook';
 import { AudioPlayer } from './AudioPlayer.view';
 import { FilesPanel } from './FilesPanel.view';
+import { HighlightsPanel } from './HighlightsPanel.view';
 import { PipelinePanel } from './PipelinePanel.view';
 import { RecordingHeader } from './RecordingHeader.view';
 import { RecordingOrganize } from './RecordingOrganize.view';
@@ -69,6 +70,7 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
             <AudioPlayer detail={detail} />
             <PipelinePanel detail={detail} />
             <SpeakersPanel detail={detail} />
+            <HighlightsPanel detail={detail} />
             <FilesPanel detail={detail} />
           </Card>
 
