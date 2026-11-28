@@ -98,7 +98,7 @@ pub(crate) fn completed_payload(
 }
 
 pub(crate) fn test_payload() -> Value {
-    json!({ "event": "webhook.test", "message": "ActaVoces can reach this webhook" })
+    json!({ "event": "webhook.test", "message": "Tapewise can reach this webhook" })
 }
 
 /// Posts a JSON payload; any non-2xx answer is an error. Returns the HTTP status.

@@ -3,7 +3,7 @@ use crate::summary_templates::prompt_for_recording;
 
 fn repository(name: &str) -> AppRepository {
     let path = std::env::temp_dir().join(format!(
-        "actavoces-organization-{name}-{}.db",
+        "tapewise-organization-{name}-{}.db",
         std::process::id()
     ));
     let _ = std::fs::remove_file(&path);

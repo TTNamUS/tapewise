@@ -6,7 +6,7 @@ use crate::worker::runtime::{
 
 #[tauri::command]
 pub fn refresh_model_inventory(
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let settings = {
         let repository = state.repository()?;
@@ -55,7 +55,7 @@ pub fn refresh_model_inventory(
 #[tauri::command]
 pub fn install_transcription_model(
     input: ModelInstallInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let (settings, cuda_available) = {
         let repository = state.repository()?;

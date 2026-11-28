@@ -58,7 +58,7 @@ export const useAppRuntime = ({
       } catch (error) {
         const message = errorMessage(error, 'Desktop backend unavailable');
 
-        if (message === 'ActaVoces is still starting' && attempt < attempts) {
+        if (message === 'Tapewise is still starting' && attempt < attempts) {
           await startupDelay(100);
           continue;
         }

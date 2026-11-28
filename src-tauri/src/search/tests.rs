@@ -3,7 +3,7 @@ use crate::storage::repository::IndexLine;
 
 fn repository() -> AppRepository {
     let path = std::env::temp_dir().join(format!(
-        "actavoces-search-{}-{}.db",
+        "tapewise-search-{}-{}.db",
         std::process::id(),
         std::thread::current()
             .name()

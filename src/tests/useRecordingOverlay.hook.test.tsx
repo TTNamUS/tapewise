@@ -17,8 +17,8 @@ vi.mock('../services/desktop/app.service', () => ({
 }));
 
 const baseSettings: AppSettings = {
-  outputDirectory: '/tmp/actavoces/records',
-  databasePath: '/tmp/actavoces/actavoces.sqlite',
+  outputDirectory: '/tmp/tapewise/records',
+  databasePath: '/tmp/tapewise/actavoces.sqlite',
   hotkey: 'CommandOrControl+Shift+Space',
   overlayPosition: 'topLeft',
   overlayDisplayMode: 'full',
@@ -36,7 +36,7 @@ const baseSettings: AppSettings = {
   transcriptionLanguage: 'auto',
   transcriptionContext: '',
   computeType: 'auto',
-  modelStorageDirectory: '/tmp/actavoces/models',
+  modelStorageDirectory: '/tmp/tapewise/models',
   diarizationBackend: 'sortformer',
   speakerCountMode: 'automatic',
   exactSpeakers: null,

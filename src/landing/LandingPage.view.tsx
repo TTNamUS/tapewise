@@ -35,7 +35,7 @@ export const LandingPage = ({ landing }: LandingPageProps): JSX.Element => (
         <a class='flex items-center gap-3' href='#top'>
           <AppLogo class='h-9 w-9' />
           <span class='flex flex-col gap-0.5'>
-            <span class='font-semibold text-sm uppercase tracking-wider'>ActaVoces</span>
+            <span class='font-semibold text-sm uppercase tracking-wider'>Tapewise</span>
             <span class='font-mono text-text-muted text-[10px] uppercase tracking-wider'>
               Local-first recorder
             </span>
@@ -92,7 +92,7 @@ export const LandingPage = ({ landing }: LandingPageProps): JSX.Element => (
               Meeting recordings that stay inspectable.
             </h1>
             <p class='max-w-3xl text-lg text-text-secondary leading-8 md:text-xl'>
-              ActaVoces records meetings, transcribes locally by default, adds speaker labels, and
+              Tapewise records meetings, transcribes locally by default, adds speaker labels, and
               writes Markdown plus JSON artifacts beside each recording.
             </p>
           </div>
@@ -122,7 +122,7 @@ export const LandingPage = ({ landing }: LandingPageProps): JSX.Element => (
             Current status
           </span>
           <p class='text-text-secondary text-sm leading-6'>
-            ActaVoces is used today. Windows has the most runtime, macOS has lighter runtime, and
+            Tapewise is used today. Windows has the most runtime, macOS has lighter runtime, and
             Linux lacks active QA.
           </p>
           <div class='flex items-center gap-2'>
@@ -165,7 +165,7 @@ export const LandingPage = ({ landing }: LandingPageProps): JSX.Element => (
           <div class='flex items-center gap-3'>
             <AppLogo class='h-10 w-10' />
             <div class='flex flex-col gap-0.5'>
-              <span class='font-semibold text-sm uppercase tracking-wider'>ActaVoces</span>
+              <span class='font-semibold text-sm uppercase tracking-wider'>Tapewise</span>
               <span class='font-mono text-text-muted text-[10px] uppercase tracking-wider'>
                 Records. Voices. Files.
               </span>
@@ -189,7 +189,7 @@ export const LandingPage = ({ landing }: LandingPageProps): JSX.Element => (
           </div>
         </div>
         <img
-          alt='ActaVoces dashboard showing capture and processing pipeline'
+          alt='Tapewise dashboard showing capture and processing pipeline'
           class='w-full bg-bg-page lg:justify-self-end'
           src={dashboardScreenshot}
         />
@@ -346,7 +346,7 @@ export const LandingPage = ({ landing }: LandingPageProps): JSX.Element => (
         <div class='flex items-center gap-3'>
           <AppLogo class='h-8 w-8' />
           <span class='font-mono text-text-muted text-[11px] uppercase tracking-wider'>
-            ActaVoces is AGPL-3.0-or-later.
+            Tapewise is AGPL-3.0-or-later.
           </span>
         </div>
         <div class='flex flex-wrap gap-4 text-xs uppercase tracking-wider'>

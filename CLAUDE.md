@@ -1,4 +1,4 @@
-# CLAUDE.md — ActaVoces
+# CLAUDE.md — Tapewise
 
 Local-first meeting recorder (Tauri v2 + Preact frontend + Rust backend + Python AI worker).
 This is the repo we develop. The sibling folder `../debrief` is a **read-only design/feature reference** — never edit it.
@@ -44,7 +44,7 @@ Warm, editorial, light + dark. Full spec: `docs/frontend-redesign/DESIGN.md` §2
 - Shape: radius 10/14/20px (`rounded-md/lg/xl`), pills `rounded-full`; shadows only `shadow-card` and `shadow-float`.
 - Section labels: `text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3`. No uppercase buttons.
 - Status → tone mapping lives in `utils/status.ts`; always render status through `StatusBadge`.
-- Theme: `system | light | dark`, `data-theme` on `<html>`, persisted in `localStorage` (`actavoces.theme`), synced across windows.
+- Theme: `system | light | dark`, `data-theme` on `<html>`, persisted in `localStorage` (`tapewise.theme`), synced across windows.
 - Layout: 232px sidebar (nav + record card + worker pill), content centered (`max-w-3xl/4xl/5xl px-8 py-8`), toasts bottom-right 360px.
 - Layout spacing still follows AGENTS.md: flex/grid + `gap`, no `space-y-*` / child margins.
 - Check every UI change in **both** light and dark.
@@ -54,7 +54,7 @@ Warm, editorial, light + dark. Full spec: `docs/frontend-redesign/DESIGN.md` §2
 - Look, don't copy wholesale: Debrief is React 19 with large route components and `useState`.
   Useful references: `../debrief/app/src/index.css` (tokens), `components/Shell.tsx`, `components/ui/*`,
   `routes/Library.tsx`, `routes/Meeting.tsx`, `components/ChatPanel.tsx`, screenshots in `../debrief/docs/img/`.
-- Debrief is MIT, ActaVoces is AGPL-3.0: porting is allowed; credit Debrief in the commit message when porting a non-trivial piece.
+- Debrief is MIT, Tapewise is AGPL-3.0: porting is allowed; credit Debrief in the commit message when porting a non-trivial piece.
 
 ## Validation
 

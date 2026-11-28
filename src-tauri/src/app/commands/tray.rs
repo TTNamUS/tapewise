@@ -3,7 +3,7 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 
-const TRAY_ID: &str = "actavoces-tray";
+const TRAY_ID: &str = "tapewise-tray";
 const CHECK_FOR_UPDATES_ITEM_ID: &str = "check-for-updates";
 const QUIT_ITEM_ID: &str = "quit";
 const CHECK_FOR_UPDATES_EVENT: &str = "check-for-updates-requested";
@@ -60,8 +60,8 @@ pub fn sync_tray_recording_icon(app: &tauri::AppHandle, recording: bool) {
     };
     let _ = tray.set_icon(icon);
     let _ = tray.set_tooltip(Some(match recording {
-        true => "ActaVoces is recording",
-        false => "ActaVoces",
+        true => "Tapewise is recording",
+        false => "Tapewise",
     }));
 }
 

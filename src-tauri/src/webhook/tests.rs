@@ -10,18 +10,15 @@ use crate::artifacts::{raw_segments_path, summary_path};
 use crate::storage::repository::{FolderRow, NewRecording};
 
 fn repository(name: &str) -> AppRepository {
-    let path = std::env::temp_dir().join(format!(
-        "actavoces-webhook-{name}-{}.db",
-        std::process::id()
-    ));
+    let path =
+        std::env::temp_dir().join(format!("tapewise-webhook-{name}-{}.db", std::process::id()));
     let _ = fs::remove_file(&path);
 
     AppRepository::open(&path).expect("open repository")
 }
 
 fn directory(name: &str) -> PathBuf {
-    let path =
-        std::env::temp_dir().join(format!("actavoces-webhook-{name}-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("tapewise-webhook-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&path);
     fs::create_dir_all(&path).unwrap();
 

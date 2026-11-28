@@ -21,7 +21,7 @@ pub async fn update_app_settings(
     let app_for_settings = app.clone();
 
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app_for_settings.state::<ActavocesState>();
+        let state = app_for_settings.state::<TapewiseState>();
         let mut repository = state.repository()?;
 
         repository
@@ -35,7 +35,7 @@ pub async fn update_app_settings(
     sync_launch_at_login(&app, launch_at_login)?;
 
     let snapshot = {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let repository = state.repository()?;
 
         repository.snapshot().map_err(|error| error.to_string())?
@@ -56,7 +56,7 @@ pub async fn update_app_settings(
 #[tauri::command]
 pub async fn setup_speaker_labels(app: tauri::AppHandle) -> Result<AppSnapshot, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let model_storage_directory = {
             let repository = state.repository()?;
 
@@ -99,7 +99,7 @@ pub async fn setup_speaker_labels(app: tauri::AppHandle) -> Result<AppSnapshot, 
 
 #[tauri::command]
 pub fn clear_transcription_cloud_api_key(
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -111,7 +111,7 @@ pub fn clear_transcription_cloud_api_key(
 
 #[tauri::command]
 pub fn clear_summary_provider_api_key(
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -123,7 +123,7 @@ pub fn clear_summary_provider_api_key(
 
 #[tauri::command]
 pub fn clear_hugging_face_token(
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -139,7 +139,7 @@ pub async fn setup_diarization_runtime(
     input: DiarizationSetupInput,
 ) -> Result<AppSnapshot, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
 
         run_diarization_setup(&app, &state, input)?;
 
@@ -152,7 +152,7 @@ pub async fn setup_diarization_runtime(
 
 #[tauri::command]
 pub fn skip_diarization_setup(
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -163,7 +163,7 @@ pub fn skip_diarization_setup(
 }
 
 pub fn refresh_global_hotkey(app: &tauri::AppHandle) -> Result<(), String> {
-    let state = app.state::<ActavocesState>();
+    let state = app.state::<TapewiseState>();
     let hotkey = {
         let repository = state.repository()?;
 

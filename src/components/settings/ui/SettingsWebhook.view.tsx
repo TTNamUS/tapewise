@@ -17,7 +17,7 @@ export const SettingsWebhook = ({ webhook }: SettingsWebhookProps): JSX.Element 
       <SectionTitle>Webhook</SectionTitle>
       <Card class='flex flex-col gap-3 p-5'>
         <p class='text-[13px] text-ink-2'>
-          When a recording finishes processing, ActaVoces sends its title, summary, transcript, tags
+          When a recording finishes processing, Tapewise sends its title, summary, transcript, tags
           and highlights as JSON to this URL (for Zapier, n8n, Make or your own server). Leave it
           empty to turn this off. This is the only place data leaves your computer without you
           asking.
@@ -27,7 +27,7 @@ export const SettingsWebhook = ({ webhook }: SettingsWebhookProps): JSX.Element 
             aria-label='Webhook URL'
             class='min-w-72 flex-1'
             onInput={actions.onInput}
-            placeholder='https://example.com/hooks/actavoces'
+            placeholder='https://example.com/hooks/tapewise'
             value={data.draft}
           />
           <Button disabled={status.busy || !data.dirty} onClick={actions.onSave} variant='primary'>

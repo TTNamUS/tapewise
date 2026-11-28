@@ -1,23 +1,23 @@
-# ActaVoces
+# Tapewise
 
 <p align="center">
-  <img src="screenshots/banner.png" alt="ActaVoces local-first desktop meeting recorder">
+  <img src="screenshots/banner.png" alt="Tapewise local-first desktop meeting recorder">
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/actions/workflow/status/EzyGang/actavoces/ci.yml?style=for-the-badge" alt="CI">
+  <img src="https://img.shields.io/github/actions/workflow/status/TTNamUS/tapewise/ci.yml?style=for-the-badge" alt="CI">
   <img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-green?style=for-the-badge" alt="AGPL-3.0-or-later">
-  <img src="https://img.shields.io/github/v/release/EzyGang/actavoces?style=for-the-badge" alt="GitHub release">
+  <img src="https://img.shields.io/github/v/release/TTNamUS/tapewise?style=for-the-badge" alt="GitHub release">
 </p>
 
 ---
 
-**ActaVoces** is a local-first desktop meeting recorder for people who want their recordings, transcripts, speaker labels, and notes saved as normal files they can inspect and keep.
+**Tapewise** is a local-first desktop meeting recorder for people who want their recordings, transcripts, speaker labels, and notes saved as normal files they can inspect and keep.
 
 It records microphone and system audio, transcribes locally, adds optional speaker labels, and writes Markdown plus JSON artifacts beside each recording.
 
 > [!WARNING]
-> ActaVoces is usable and is being used, but it is still open-source pre-1.0 software without comprehensive multi-platform QA. It has seen ongoing Windows use, lighter macOS use, and Linux currently lacks active QA.
+> Tapewise is usable and is being used, but it is still open-source pre-1.0 software without comprehensive multi-platform QA. It has seen ongoing Windows use, lighter macOS use, and Linux currently lacks active QA.
 
 ## Screenshots
 
@@ -39,7 +39,7 @@ It records microphone and system audio, transcribes locally, adds optional speak
 ## Table of Contents
 
 - [Screenshots](#screenshots)
-- [Why ActaVoces?](#why-actavoces)
+- [Why Tapewise?](#why-tapewise)
 - [Download](#download)
 - [First Run](#first-run)
 - [What You Get](#what-you-get)
@@ -54,7 +54,7 @@ It records microphone and system audio, transcribes locally, adds optional speak
 
 ---
 
-## Why ActaVoces?
+## Why Tapewise?
 
 **🗂️ Your meeting archive stays yours**  
 Recordings are stored under your configured records folder. The files are readable outside the app, easy to back up, and not locked inside a hosted workspace.
@@ -85,14 +85,14 @@ SQLite tracks recordings, settings, artifacts, models, and pipeline jobs. Failed
 
 ## Download
 
-Published builds are available from the [GitHub Releases page](https://github.com/EzyGang/actavoces/releases).
+Published builds are available from the [GitHub Releases page](https://github.com/TTNamUS/tapewise/releases).
 
 | Platform | Downloads |
 | --- | --- |
-| Windows x64 | [Setup EXE](https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-windows-x64-setup.exe) / [MSI](https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-windows-x64.msi) |
-| macOS Apple Silicon | [DMG](https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-macos-aarch64.dmg) |
-| macOS Intel | [DMG](https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-macos-x64.dmg) |
-| Linux x64 | [AppImage](https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.AppImage) / [DEB](https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.deb) / [RPM](https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.rpm) |
+| Windows x64 | [Setup EXE](https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-windows-x64-setup.exe) / [MSI](https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-windows-x64.msi) |
+| macOS Apple Silicon | [DMG](https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-macos-aarch64.dmg) |
+| macOS Intel | [DMG](https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-macos-x64.dmg) |
+| Linux x64 | [AppImage](https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.AppImage) / [DEB](https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.deb) / [RPM](https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.rpm) |
 
 If there is no build for your platform yet, use the [development setup](#development) below to run from source.
 
@@ -103,7 +103,7 @@ If there is no build for your platform yet, use the [development setup](#develop
 
 ## First Run
 
-1. Open ActaVoces. Nothing heavy is installed: the app only records the microphone and system audio.
+1. Open Tapewise. Nothing heavy is installed: the app only records the microphone and system audio.
 2. Allow the OS microphone and audio-capture permissions when prompted.
 3. Start a recording from the app, tray, global hotkey, or floating overlay. Recordings stay in the Library.
 4. When you want transcripts, open **Settings → Transcription** and choose an engine:
@@ -122,7 +122,7 @@ Users are responsible for consent and recording-law compliance in their jurisdic
 Each recording gets a folder under the configured records directory:
 
 ```text
-~/actavoces/records/YYYY-MM-DD-HHMM-title/
+~/tapewise/records/YYYY-MM-DD-HHMM-title/
 ```
 
 Human-readable files live at the recording folder root:
@@ -152,7 +152,7 @@ The raw transcript can appear before speaker labels and summaries finish. Later 
 
 ## Privacy and Remote Features
 
-ActaVoces keeps recording and primary processing local by default.
+Tapewise keeps recording and primary processing local by default.
 
 | Stage | Implementation | Local by default? |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ Remote or networked behavior is explicit:
 
 ### Transcription
 
-ActaVoces uses `faster-whisper` through the Python worker. The app exposes model inventory and installation controls for:
+Tapewise uses `faster-whisper` through the Python worker. The app exposes model inventory and installation controls for:
 
 - `small`
 - `medium`
@@ -186,7 +186,7 @@ Compute mode can be automatic, CPU, CUDA, or Metal. CUDA mode requires the NVIDI
 
 ### Speaker Labels
 
-ActaVoces currently supports two speaker-label backends:
+Tapewise currently supports two speaker-label backends:
 
 - **Sortformer:** the default local backend. It uses a bundled Rust path with ONNX Runtime and downloads the Sortformer ONNX model on first use. It does not require a Hugging Face token.
 - **pyannote:** optional Python-worker backend using `pyannote.audio` and `pyannote/speaker-diarization-community-1`. It requires accepted Hugging Face model terms, a Hugging Face token, and FFmpeg.
@@ -208,7 +208,7 @@ You can configure:
 
 ## Platform Support
 
-ActaVoces is a desktop app built with Tauri v2.
+Tapewise is a desktop app built with Tauri v2.
 
 | Platform | Status | Notes |
 | --- | --- | --- |
@@ -421,4 +421,4 @@ pnpm test:py
 
 ## License
 
-ActaVoces is licensed under `AGPL-3.0-or-later`. See [LICENSE](LICENSE).
+Tapewise is licensed under `AGPL-3.0-or-later`. See [LICENSE](LICENSE).

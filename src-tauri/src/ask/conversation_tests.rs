@@ -3,7 +3,7 @@ use crate::storage::repository::{AppRepository, MessageRow};
 
 fn repository(name: &str) -> AppRepository {
     let path =
-        std::env::temp_dir().join(format!("actavoces-convo-{name}-{}.db", std::process::id()));
+        std::env::temp_dir().join(format!("tapewise-convo-{name}-{}.db", std::process::id()));
     let _ = std::fs::remove_file(&path);
 
     AppRepository::open(&path).expect("open repository")

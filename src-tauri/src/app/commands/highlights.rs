@@ -57,7 +57,7 @@ pub(crate) fn mark_active_highlight(repository: &mut AppRepository) -> Result<Hi
 #[tauri::command]
 pub fn mark_highlight(
     app: tauri::AppHandle,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Highlight, String> {
     let mut repository = state.repository()?;
     let highlight = mark_active_highlight(&mut repository)?;
@@ -76,7 +76,7 @@ pub fn mark_highlight(
 #[tauri::command]
 pub fn add_highlight(
     input: AddHighlightInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<Highlight>, String> {
     let mut repository = state.repository()?;
 
@@ -96,7 +96,7 @@ pub fn add_highlight(
 #[tauri::command]
 pub fn list_highlights(
     recording_id: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<Highlight>, String> {
     let repository = state.repository()?;
 
@@ -109,7 +109,7 @@ pub fn list_highlights(
 pub fn update_highlight_note(
     recording_id: String,
     input: HighlightNoteInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<Highlight>, String> {
     let mut repository = state.repository()?;
 
@@ -126,7 +126,7 @@ pub fn update_highlight_note(
 pub fn delete_highlight(
     recording_id: String,
     highlight_id: i64,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<Highlight>, String> {
     let mut repository = state.repository()?;
 
@@ -149,7 +149,7 @@ pub async fn export_audio_clip(app: tauri::AppHandle, input: ClipInput) -> Resul
             return Err("Clips are saved as .wav files".to_owned());
         }
 
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let directory = {
             let repository = state.repository()?;
 
@@ -189,7 +189,7 @@ pub fn sync_highlight_hotkey(app: &tauri::AppHandle, recording: bool) {
         let app = app.clone();
 
         tauri::async_runtime::spawn_blocking(move || {
-            let state = app.state::<ActavocesState>();
+            let state = app.state::<TapewiseState>();
 
             let _ = mark_highlight(app.clone(), state);
         });

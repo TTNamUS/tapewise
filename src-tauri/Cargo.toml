@@ -1,12 +1,11 @@
 [package]
-name = "actavoces"
+name = "tapewise"
 version = "0.1.0"
 description = "Local-first meeting recorder and transcript workspace."
 authors = ["galtozzy <galtozzy+git@gmail.com>"]
 edition = "2021"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/Galtozzy/actavoces"
-homepage = "https://github.com/Galtozzy/actavoces"
+repository = "https://github.com/TTNamUS/tapewise"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -14,7 +13,7 @@ homepage = "https://github.com/Galtozzy/actavoces"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "actavoces_lib"
+name = "tapewise_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

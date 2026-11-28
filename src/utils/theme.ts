@@ -1,6 +1,8 @@
 import { type ThemeMode, themeStore } from '../stores/theme.store';
 
-export const THEME_STORAGE_KEY = 'actavoces.theme';
+export const THEME_STORAGE_KEY = 'tapewise.theme';
+/** Key used before the rename; still read so an existing choice is kept. */
+const LEGACY_THEME_STORAGE_KEY = 'actavoces.theme';
 
 const THEME_MODES: ThemeMode[] = ['system', 'light', 'dark'];
 
@@ -9,7 +11,9 @@ export const isThemeMode = (value: unknown): value is ThemeMode =>
 
 export const readStoredTheme = (): ThemeMode => {
   try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const stored =
+      window.localStorage.getItem(THEME_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
     return isThemeMode(stored) ? stored : 'system';
   } catch {
     return 'system';

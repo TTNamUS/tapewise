@@ -19,7 +19,7 @@ pub struct RerunWithTemplateInput {
 
 #[tauri::command]
 pub fn list_summary_templates(
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<SummaryTemplateInfo>, String> {
     let repository = state.repository()?;
     let settings = repository.settings().map_err(|error| error.to_string())?;
@@ -30,7 +30,7 @@ pub fn list_summary_templates(
 #[tauri::command]
 pub fn save_summary_template(
     input: SummaryTemplateInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<SummaryTemplateInfo>, String> {
     let template = validated_template(&input)?;
     let mut repository = state.repository()?;
@@ -47,7 +47,7 @@ pub fn save_summary_template(
 #[tauri::command]
 pub fn delete_summary_template(
     template_id: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<SummaryTemplateInfo>, String> {
     let mut repository = state.repository()?;
 
@@ -64,7 +64,7 @@ pub fn delete_summary_template(
 #[tauri::command]
 pub fn set_default_summary_template(
     template_id: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<SummaryTemplateInfo>, String> {
     let mut repository = state.repository()?;
 
@@ -86,7 +86,7 @@ pub fn set_default_summary_template(
 pub fn rerun_summary_with_template(
     app: tauri::AppHandle,
     input: RerunWithTemplateInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -116,7 +116,7 @@ pub async fn generate_followup_email(
     input: RecordingContentInput,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let (directory, chat) = {
             let repository = state.repository()?;
             let chat = provider_endpoint(&repository)?;

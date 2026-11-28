@@ -17,7 +17,7 @@ pub struct RecordingTagsInput {
 }
 
 #[tauri::command]
-pub fn list_organization(state: tauri::State<'_, ActavocesState>) -> Result<Organization, String> {
+pub fn list_organization(state: tauri::State<'_, TapewiseState>) -> Result<Organization, String> {
     let repository = state.repository()?;
 
     load(&repository)
@@ -26,7 +26,7 @@ pub fn list_organization(state: tauri::State<'_, ActavocesState>) -> Result<Orga
 #[tauri::command]
 pub fn save_folder(
     input: FolderInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Organization, String> {
     let mut repository = state.repository()?;
     let existing = repository.folders().map_err(|error| error.to_string())?;
@@ -48,7 +48,7 @@ pub fn save_folder(
 #[tauri::command]
 pub fn delete_folder(
     folder_id: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Organization, String> {
     let mut repository = state.repository()?;
 
@@ -62,7 +62,7 @@ pub fn delete_folder(
 #[tauri::command]
 pub fn set_recording_folder(
     input: RecordingFolderInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Organization, String> {
     let mut repository = state.repository()?;
 
@@ -84,7 +84,7 @@ pub fn set_recording_folder(
 #[tauri::command]
 pub fn set_recording_tags(
     input: RecordingTagsInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Organization, String> {
     let tags = normalized_tags(&input.tags)?;
     let mut repository = state.repository()?;

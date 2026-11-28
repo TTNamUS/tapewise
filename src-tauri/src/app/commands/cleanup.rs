@@ -16,7 +16,7 @@ pub async fn cleanup_recording_transcript(
     input: RecordingContentInput,
 ) -> Result<usize, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let (artifact_directory, chat, context) = {
             let repository = state.repository()?;
             let chat = provider_endpoint(&repository)?;

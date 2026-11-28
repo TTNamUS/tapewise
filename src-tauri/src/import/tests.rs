@@ -3,7 +3,7 @@ use super::*;
 use crate::artifacts::mixed_audio_path;
 
 fn directory(name: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("actavoces-import-{name}-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("tapewise-import-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&path);
     fs::create_dir_all(&path).unwrap();
 
@@ -12,7 +12,7 @@ fn directory(name: &str) -> PathBuf {
 
 fn repository(name: &str) -> AppRepository {
     let path =
-        std::env::temp_dir().join(format!("actavoces-import-{name}-{}.db", std::process::id()));
+        std::env::temp_dir().join(format!("tapewise-import-{name}-{}.db", std::process::id()));
     let _ = fs::remove_file(&path);
 
     AppRepository::open(&path).expect("open repository")

@@ -16,7 +16,7 @@ pub fn create_recording_overlay(app: &tauri::App) -> tauri::Result<()> {
         "recording-overlay",
         WebviewUrl::App("index.html".into()),
     )
-    .title("ActaVoces recording")
+    .title("Tapewise recording")
     .inner_size(380.0, 72.0)
     .position(24.0, 24.0)
     .decorations(false)

@@ -18,7 +18,7 @@ pub struct BundleInput {
 }
 
 #[tauri::command]
-pub fn get_webhook_url(state: tauri::State<'_, ActavocesState>) -> Result<String, String> {
+pub fn get_webhook_url(state: tauri::State<'_, TapewiseState>) -> Result<String, String> {
     let repository = state.repository()?;
 
     repository.webhook_url().map_err(|error| error.to_string())
@@ -28,7 +28,7 @@ pub fn get_webhook_url(state: tauri::State<'_, ActavocesState>) -> Result<String
 #[tauri::command]
 pub fn save_webhook_url(
     url: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<String, String> {
     let url = validated_url(&url)?;
     let mut repository = state.repository()?;
@@ -61,7 +61,7 @@ pub async fn send_recording_webhook(
     recording_id: String,
 ) -> Result<u16, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let (url, payload) = {
             let repository = state.repository()?;
             let url = repository
@@ -90,7 +90,7 @@ pub async fn send_recording_webhook(
 /// Called after the pipeline: notifies the webhook (once per recording) about
 /// every recording that has just finished processing.
 pub(crate) fn deliver_completed_webhooks(app: &tauri::AppHandle, recording_ids: &[String]) {
-    let state = app.state::<ActavocesState>();
+    let state = app.state::<TapewiseState>();
 
     for id in recording_ids {
         let prepared = state.repository().ok().and_then(|repository| {
@@ -136,7 +136,7 @@ pub async fn write_share_bundle(
 
         let audio = match input.include_audio {
             true => {
-                let state = app.state::<ActavocesState>();
+                let state = app.state::<TapewiseState>();
                 let repository = state.repository()?;
                 let recording = repository
                     .recording_by_id(&input.recording_id)

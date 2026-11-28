@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use super::*;
 
 fn repository(name: &str) -> AppRepository {
-    let path = std::env::temp_dir().join(format!("actavoces-ai-{name}-{}.db", std::process::id()));
+    let path = std::env::temp_dir().join(format!("tapewise-ai-{name}-{}.db", std::process::id()));
     let _ = std::fs::remove_file(&path);
 
     AppRepository::open(&path).expect("open repository")

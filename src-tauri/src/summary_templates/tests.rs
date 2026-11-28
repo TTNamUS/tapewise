@@ -2,7 +2,7 @@ use super::*;
 
 fn repository(name: &str) -> AppRepository {
     let path = std::env::temp_dir().join(format!(
-        "actavoces-templates-{name}-{}.db",
+        "tapewise-templates-{name}-{}.db",
         std::process::id()
     ));
     let _ = std::fs::remove_file(&path);

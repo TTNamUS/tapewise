@@ -17,7 +17,7 @@ export const ShellSidebar = ({ shell }: ShellSidebarProps): JSX.Element => (
       <div class='flex items-center justify-between px-2 pt-1'>
         <div class='flex items-center gap-2.5'>
           <AppLogo class='h-7 w-7' />
-          <span class='font-serif text-[22px] leading-none'>ActaVoces</span>
+          <span class='font-serif text-[22px] leading-none'>Tapewise</span>
         </div>
         <Button
           aria-label='Toggle theme'
@@ -86,7 +86,7 @@ export const ShellSidebar = ({ shell }: ShellSidebarProps): JSX.Element => (
       <div class='flex items-center justify-between px-1 text-[12px] text-ink-3'>
         <a
           class='hover:text-ink'
-          href='https://insigh.to/b/actavoces'
+          href='https://github.com/TTNamUS/tapewise/issues'
           rel='noreferrer'
           target='_blank'
         >

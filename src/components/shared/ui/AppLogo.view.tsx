@@ -7,7 +7,7 @@ interface AppLogoProps {
 
 export const AppLogo = ({ class: classProp }: AppLogoProps): JSX.Element => (
   <div
-    aria-label='ActaVoces'
+    aria-label='Tapewise'
     class={clsx('flex shrink-0 items-center justify-center rounded-md bg-ink', classProp)}
     role='img'
   >

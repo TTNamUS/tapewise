@@ -1,7 +1,7 @@
-export const repositoryUrl = 'https://github.com/EzyGang/actavoces';
-export const releasesUrl = 'https://github.com/EzyGang/actavoces/releases';
-export const issuesUrl = 'https://github.com/EzyGang/actavoces/issues';
-export const feedbackUrl = 'https://insigh.to/b/actavoces';
+export const repositoryUrl = 'https://github.com/TTNamUS/tapewise';
+export const releasesUrl = 'https://github.com/TTNamUS/tapewise/releases';
+export const issuesUrl = 'https://github.com/TTNamUS/tapewise/issues';
+export const feedbackUrl = 'https://github.com/TTNamUS/tapewise/issues';
 export const creatorUrl = 'https://x.com/galtozzy';
 
 export const featureCards = [
@@ -62,11 +62,11 @@ export const downloadRows = [
     links: [
       {
         label: 'Setup EXE',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-windows-x64-setup.exe'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-windows-x64-setup.exe'
       },
       {
         label: 'MSI',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-windows-x64.msi'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-windows-x64.msi'
       }
     ]
   },
@@ -75,7 +75,7 @@ export const downloadRows = [
     links: [
       {
         label: 'DMG',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-macos-aarch64.dmg'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-macos-aarch64.dmg'
       }
     ]
   },
@@ -84,7 +84,7 @@ export const downloadRows = [
     links: [
       {
         label: 'DMG',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-macos-x64.dmg'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-macos-x64.dmg'
       }
     ]
   },
@@ -93,15 +93,15 @@ export const downloadRows = [
     links: [
       {
         label: 'AppImage',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.AppImage'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.AppImage'
       },
       {
         label: 'DEB',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.deb'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.deb'
       },
       {
         label: 'RPM',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.rpm'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.rpm'
       }
     ]
   }
@@ -109,7 +109,7 @@ export const downloadRows = [
 
 export const faqItems = [
   {
-    question: 'Is ActaVoces fully local?',
+    question: 'Is Tapewise fully local?',
     answer:
       'Recording, storage, transcription, and Sortformer speaker labels are local by default. Model downloads and optional summaries can use network. Summaries can also use local Ollama endpoints or any OpenAI-compatible API.'
   },

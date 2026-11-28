@@ -413,18 +413,18 @@ pub enum SpeakerCountMode {
 }
 
 #[derive(Debug)]
-pub struct ActavocesState {
+pub struct TapewiseState {
     pub(crate) repository: OnceLock<Mutex<AppRepository>>,
     pub(crate) capture_backend: Mutex<NativeAudioCaptureBackend>,
     pub(crate) worker_runtime: Mutex<WorkerRuntimeState>,
     pub(crate) pipeline_running: Mutex<bool>,
 }
 
-impl ActavocesState {
+impl TapewiseState {
     pub(crate) fn repository(&self) -> Result<MutexGuard<'_, AppRepository>, String> {
         self.repository
             .get()
-            .ok_or_else(|| "ActaVoces is still starting".to_owned())?
+            .ok_or_else(|| "Tapewise is still starting".to_owned())?
             .lock()
             .map_err(|error| error.to_string())
     }

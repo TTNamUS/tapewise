@@ -6,7 +6,7 @@ use crate::worker::runtime::worker_runtime_paths_from_local_data_directory;
 
 fn scratch(name: &str) -> PathBuf {
     let root =
-        std::env::temp_dir().join(format!("actavoces-uninstall-{name}-{}", std::process::id()));
+        std::env::temp_dir().join(format!("tapewise-uninstall-{name}-{}", std::process::id()));
 
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();

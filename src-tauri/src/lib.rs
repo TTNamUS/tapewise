@@ -30,7 +30,7 @@ use crate::app::commands::{
     sync_recording_overlay, sync_tray_recording_icon,
 };
 use crate::capture::audio::NativeAudioCaptureBackend;
-use crate::domain::types::{ActavocesState, AppSettings};
+use crate::domain::types::{AppSettings, TapewiseState};
 use crate::storage::repository::AppRepository;
 use crate::worker::runtime::WorkerRuntimeState;
 use tauri::{Emitter, Manager, WindowEvent};
@@ -38,7 +38,7 @@ use tauri_plugin_autostart::MacosLauncher;
 
 fn should_close_to_tray(window: &tauri::Window) -> bool {
     let app = window.app_handle();
-    let state = app.state::<ActavocesState>();
+    let state = app.state::<TapewiseState>();
     let Ok(repository) = state.repository() else {
         return false;
     };
@@ -63,7 +63,7 @@ pub fn run() {
     }
 
     builder
-        .manage(ActavocesState {
+        .manage(TapewiseState {
             repository: OnceLock::new(),
             capture_backend: Mutex::new(NativeAudioCaptureBackend::default()),
             worker_runtime: Mutex::new(WorkerRuntimeState::default()),
@@ -193,7 +193,7 @@ async fn initialize_app_state(handle: tauri::AppHandle) -> Result<(), String> {
         tauri::async_runtime::spawn_blocking(move || initialize_repository(database_path))
             .await
             .map_err(|error| format!("App initialization task failed: {error}"))??;
-    let state = handle.state::<ActavocesState>();
+    let state = handle.state::<TapewiseState>();
 
     state
         .repository

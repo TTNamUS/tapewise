@@ -55,7 +55,7 @@ impl WorkerRuntimeState {
 
 pub(crate) fn bootstrap_worker(
     app: &tauri::AppHandle,
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
 ) -> Result<(), String> {
     let paths = worker_runtime_paths(app)?;
     WORKER_RUNTIME_PATHS.get_or_init(|| paths.clone());
@@ -82,7 +82,7 @@ pub(crate) fn bootstrap_worker(
 
 pub(crate) fn run_worker_bootstrap(
     app: &tauri::AppHandle,
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
     paths: WorkerRuntimePaths,
     source_hash: String,
 ) -> Result<(), String> {
@@ -206,7 +206,7 @@ pub(crate) fn model_install_payload(
 
 pub(crate) fn run_diarization_setup(
     app: &tauri::AppHandle,
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
     input: DiarizationSetupInput,
 ) -> Result<(), String> {
     bootstrap_worker(app, state)?;

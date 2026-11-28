@@ -9,7 +9,7 @@ use crate::domain::types::*;
 pub fn get_recording_content(
     input: RecordingContentInput,
     app: tauri::AppHandle,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<RecordingContent, String> {
     let recording = state
         .repository()?

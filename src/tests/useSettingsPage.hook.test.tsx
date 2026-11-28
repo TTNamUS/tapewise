@@ -225,10 +225,10 @@ describe('useSettingsPage', () => {
     const { result } = renderHook(() => useSettingsPage());
 
     act(() => result.current.data.theme.onChange('dark'));
-    expect(window.localStorage.getItem('actavoces.theme')).toBe('dark');
+    expect(window.localStorage.getItem('tapewise.theme')).toBe('dark');
 
     act(() => result.current.data.theme.onChange('neon'));
-    expect(window.localStorage.getItem('actavoces.theme')).toBe('dark');
+    expect(window.localStorage.getItem('tapewise.theme')).toBe('dark');
   });
 
   it('opens storage folders', () => {

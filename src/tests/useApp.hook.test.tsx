@@ -58,8 +58,8 @@ vi.mock('../services/desktop/app.service', () => ({
 }));
 
 const baseSettings: AppSettings = {
-  outputDirectory: '/tmp/actavoces/records',
-  databasePath: '/tmp/actavoces/actavoces.sqlite',
+  outputDirectory: '/tmp/tapewise/records',
+  databasePath: '/tmp/tapewise/actavoces.sqlite',
   hotkey: 'CommandOrControl+Shift+Space',
   overlayPosition: 'topLeft',
   overlayDisplayMode: 'full',
@@ -77,7 +77,7 @@ const baseSettings: AppSettings = {
   transcriptionLanguage: 'auto',
   transcriptionContext: '',
   computeType: 'auto',
-  modelStorageDirectory: '/tmp/actavoces/models',
+  modelStorageDirectory: '/tmp/tapewise/models',
   diarizationBackend: 'sortformer',
   speakerCountMode: 'automatic',
   exactSpeakers: null,
@@ -107,7 +107,7 @@ const makeRecording = (id: string): Recording => ({
   endedAt: '1717938072',
   durationSeconds: 60,
   status: 'processing',
-  artifactDirectory: `/tmp/actavoces/records/${id}`,
+  artifactDirectory: `/tmp/tapewise/records/${id}`,
   captureErrors: [],
   stages: [
     {
@@ -256,7 +256,7 @@ describe('useApp hook', () => {
       value: {}
     });
     vi.mocked(getAppSnapshot)
-      .mockRejectedValueOnce(new Error('ActaVoces is still starting'))
+      .mockRejectedValueOnce(new Error('Tapewise is still starting'))
       .mockResolvedValue(makeSnapshot());
 
     renderHook(() => useApp());
@@ -324,7 +324,7 @@ describe('useApp hook', () => {
     await waitFor(() => {
       expect(result.current.data.updateNoticeVisible.value).toBe(false);
     });
-    expect(result.current.data.updateStatus.value).toBe('ActaVoces is up to date.');
+    expect(result.current.data.updateStatus.value).toBe('Tapewise is up to date.');
     expect(result.current.data.updateToast.value).toBeNull();
   });
 
@@ -349,7 +349,7 @@ describe('useApp hook', () => {
 
     expect(check).toHaveBeenCalledTimes(2);
     expect(result.current.data.updateToast.value).toEqual({
-      message: 'ActaVoces is up to date.'
+      message: 'Tapewise is up to date.'
     });
 
     act(() => {
@@ -649,7 +649,7 @@ describe('useApp hook', () => {
     await act(async () => {
       result.current.settings.glossaryField.onInput({
         currentTarget: {
-          value: ' ActaVoces '
+          value: ' Tapewise '
         }
       } as Parameters<typeof result.current.settings.glossaryField.onInput>[0]);
       result.current.settings.glossaryField.onKeyDown({
@@ -670,7 +670,7 @@ describe('useApp hook', () => {
     });
 
     expect(result.current.settings.glossaryField.entries.map((entry) => entry.value)).toEqual([
-      'ActaVoces'
+      'Tapewise'
     ]);
 
     await act(async () => {
@@ -679,30 +679,30 @@ describe('useApp hook', () => {
 
     expect(updateAppSettings).toHaveBeenCalledWith(
       expect.objectContaining({
-        transcriptionContext: 'ActaVoces'
+        transcriptionContext: 'Tapewise'
       })
     );
   });
 
   it('selects folder settings through the native dialog', async () => {
     vi.mocked(getAppSnapshot).mockResolvedValue(makeSnapshot());
-    vi.mocked(open).mockResolvedValue('/tmp/actavoces/selected');
+    vi.mocked(open).mockResolvedValue('/tmp/tapewise/selected');
 
     const { result } = renderHook(() => useApp());
 
     await waitFor(() => {
-      expect(result.current.settings.folderFields[0].value).toBe('/tmp/actavoces/records');
+      expect(result.current.settings.folderFields[0].value).toBe('/tmp/tapewise/records');
     });
     await act(async () => {
       result.current.settings.folderFields[0].onSelect();
     });
 
     expect(open).toHaveBeenCalledWith({
-      defaultPath: '/tmp/actavoces/records',
+      defaultPath: '/tmp/tapewise/records',
       directory: true,
       multiple: false
     });
-    expect(result.current.settings.draft.value.outputDirectory).toBe('/tmp/actavoces/selected');
+    expect(result.current.settings.draft.value.outputDirectory).toBe('/tmp/tapewise/selected');
   });
 
   it('captures the next keypress as a global hotkey', async () => {

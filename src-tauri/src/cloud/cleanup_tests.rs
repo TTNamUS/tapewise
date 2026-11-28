@@ -3,8 +3,7 @@ use std::fs;
 use crate::cloud::cleanup::{parse_cleanup_reply, read_cleaned_lines, source_lines};
 
 fn scratch(name: &str) -> std::path::PathBuf {
-    let root =
-        std::env::temp_dir().join(format!("actavoces-cleanup-{name}-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("tapewise-cleanup-{name}-{}", std::process::id()));
 
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(root.join("meta")).unwrap();

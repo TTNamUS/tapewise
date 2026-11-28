@@ -6,10 +6,8 @@ use crate::app::commands::highlights::mark_active_highlight;
 use crate::storage::repository::{AppRepository, NewRecording};
 
 fn directory(name: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!(
-        "actavoces-highlights-{name}-{}",
-        std::process::id()
-    ));
+    let path =
+        std::env::temp_dir().join(format!("tapewise-highlights-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&path);
     fs::create_dir_all(&path).unwrap();
 
@@ -18,7 +16,7 @@ fn directory(name: &str) -> PathBuf {
 
 fn repository(name: &str) -> AppRepository {
     let path = std::env::temp_dir().join(format!(
-        "actavoces-highlights-{name}-{}.db",
+        "tapewise-highlights-{name}-{}.db",
         std::process::id()
     ));
     let _ = fs::remove_file(&path);

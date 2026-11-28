@@ -1,4 +1,4 @@
-use crate::domain::types::ActavocesState;
+use crate::domain::types::TapewiseState;
 use crate::search::{backfill_index, fts_query};
 use crate::storage::repository::TranscriptSearchHit;
 
@@ -9,7 +9,7 @@ const RESULT_LIMIT: usize = 50;
 #[tauri::command]
 pub fn search_transcripts(
     query: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<TranscriptSearchHit>, String> {
     let Some(fts) = fts_query(&query) else {
         return Ok(Vec::new());

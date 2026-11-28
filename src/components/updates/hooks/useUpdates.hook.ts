@@ -38,7 +38,7 @@ export const useUpdates = ({ loading, setError }: UseUpdatesInput) => {
     updateCheckStatus.value = update ? 'available' : 'current';
     updateStatus.value = update
       ? `Version ${update.version} is available.`
-      : 'ActaVoces is up to date.';
+      : 'Tapewise is up to date.';
 
     if (notify) {
       updateToast.value = { message: updateStatus.value };
@@ -108,7 +108,7 @@ export const useUpdates = ({ loading, setError }: UseUpdatesInput) => {
       updateStatus.value = `Installing version ${update.version}.`;
       await update.downloadAndInstall();
       updateCheckStatus.value = 'installed';
-      updateStatus.value = 'Update installed. Relaunching ActaVoces.';
+      updateStatus.value = 'Update installed. Relaunching Tapewise.';
       await relaunch();
     } catch (error) {
       const message = errorMessage(error, 'Unable to install update');

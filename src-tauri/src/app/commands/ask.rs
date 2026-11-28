@@ -54,7 +54,7 @@ fn scope_json(scope: AskScope) -> Result<String, String> {
 
 #[tauri::command]
 pub fn list_ask_conversations(
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<Vec<ConversationInfo>, String> {
     let repository = state.repository()?;
 
@@ -69,7 +69,7 @@ pub fn list_ask_conversations(
 #[tauri::command]
 pub fn get_ask_conversation(
     id: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<ConversationDetail, String> {
     let repository = state.repository()?;
     let messages = repository
@@ -88,7 +88,7 @@ pub fn get_ask_conversation(
 #[tauri::command]
 pub fn create_ask_conversation(
     scope: AskScope,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<ConversationInfo, String> {
     let id = new_conversation_id();
     let json = scope_json(scope)?;
@@ -105,7 +105,7 @@ pub fn create_ask_conversation(
 pub fn set_ask_scope(
     id: String,
     scope: AskScope,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<ConversationInfo, String> {
     let json = scope_json(scope)?;
     let mut repository = state.repository()?;
@@ -120,7 +120,7 @@ pub fn set_ask_scope(
 #[tauri::command]
 pub fn delete_ask_conversation(
     id: String,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<(), String> {
     let mut repository = state.repository()?;
 
@@ -140,7 +140,7 @@ pub async fn ask_question(app: tauri::AppHandle, input: AskInput) -> Result<AskA
             return Err(QUESTION_REQUIRED.to_owned());
         }
 
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let (scope, history) = {
             let mut repository = state.repository()?;
 

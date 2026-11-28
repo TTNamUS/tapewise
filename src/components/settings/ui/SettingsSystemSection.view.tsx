@@ -52,7 +52,7 @@ export const SettingsSystemSection = (): JSX.Element => {
       <section class='flex flex-col gap-3'>
         <SectionTitle>Updates</SectionTitle>
         <Card class='px-5'>
-          <SettingRow description={data.update.status} label={`ActaVoces v${data.appVersion}`}>
+          <SettingRow description={data.update.status} label={`Tapewise v${data.appVersion}`}>
             <Button
               disabled={status.updateChecking || status.updateInstalling}
               onClick={actions.checkForUpdates}
@@ -71,7 +71,7 @@ export const SettingsSystemSection = (): JSX.Element => {
           <SettingRow label='Feedback'>
             <a
               class='text-ember text-sm underline underline-offset-2'
-              href='https://insigh.to/b/actavoces'
+              href='https://github.com/TTNamUS/tapewise/issues'
               rel='noreferrer'
               target='_blank'
             >

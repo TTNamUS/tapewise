@@ -2,7 +2,7 @@ use serde::Deserialize;
 use tauri::Manager;
 
 use crate::cloud::check::{check_connection, check_transcription_connection, ConnectionCheck};
-use crate::domain::types::ActavocesState;
+use crate::domain::types::TapewiseState;
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,7 +44,7 @@ pub async fn check_cloud_connection(
 }
 
 fn saved_api_key(app: &tauri::AppHandle, target: ConnectionTarget) -> Result<String, String> {
-    let state = app.state::<ActavocesState>();
+    let state = app.state::<TapewiseState>();
     let repository = state.repository()?;
     let key = match target {
         ConnectionTarget::Transcription => repository.read_transcription_cloud_api_key(),

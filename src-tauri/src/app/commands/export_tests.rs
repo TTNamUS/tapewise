@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn writes_allowed_extensions_and_rejects_others() {
-    let directory = std::env::temp_dir().join(format!("actavoces-export-{}", std::process::id()));
+    let directory = std::env::temp_dir().join(format!("tapewise-export-{}", std::process::id()));
 
     fs::create_dir_all(&directory).unwrap();
 

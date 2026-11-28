@@ -40,10 +40,12 @@ use crate::worker::runtime::{
 static TEST_PATH_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[test]
-fn default_records_root_uses_home_actavoces_records() {
+fn default_records_root_ends_with_records_under_the_app_folder() {
     let root = default_records_root();
+    let app_folder = Path::new(&root).parent().and_then(Path::file_name);
 
-    assert!(Path::new(&root).ends_with(Path::new("actavoces").join("records")));
+    assert!(Path::new(&root).ends_with("records"));
+    assert!(app_folder == Some("tapewise".as_ref()) || app_folder == Some("actavoces".as_ref()));
 }
 
 #[test]
@@ -412,24 +414,23 @@ fn settings_update_persists_transcription_context() {
 
     assert_eq!(repository.settings().unwrap().transcription_context, "");
 
-    update.transcription_context = "ActaVoces\nProject Orion".to_owned();
+    update.transcription_context = "Tapewise\nProject Orion".to_owned();
 
     repository.update_settings(update).unwrap();
 
     let settings = repository.settings().unwrap();
 
-    assert_eq!(settings.transcription_context, "ActaVoces\nProject Orion");
+    assert_eq!(settings.transcription_context, "Tapewise\nProject Orion");
 }
 
 #[test]
 fn transcription_context_normalization_trims_deduplicates_and_bounds() {
     let oversized = "a".repeat(4_100);
-    let context = normalized_transcription_context(&format!(
-        "\n ActaVoces \n\nKaneo\nActaVoces\n{oversized}"
-    ))
-    .unwrap();
+    let context =
+        normalized_transcription_context(&format!("\n Tapewise \n\nKaneo\nTapewise\n{oversized}"))
+            .unwrap();
 
-    assert!(context.starts_with("ActaVoces\nKaneo\n"));
+    assert!(context.starts_with("Tapewise\nKaneo\n"));
     assert_eq!(context.chars().count(), 4_000);
     assert_eq!(normalized_transcription_context("\n  \n"), None);
 }
@@ -855,7 +856,7 @@ fn resume_pipeline_sends_transcription_context_when_configured() {
     };
 
     repository
-        .set_setting("transcriptionContext", " ActaVoces \n\nKaneo\nActaVoces")
+        .set_setting("transcriptionContext", " Tapewise \n\nKaneo\nTapewise")
         .unwrap();
     capture_backend
         .start(&recording.id, &repository.settings().unwrap())
@@ -913,7 +914,7 @@ fn resume_pipeline_sends_transcription_context_when_configured() {
 
     assert_eq!(
         observed_transcription_context,
-        Some("ActaVoces\nKaneo".to_owned())
+        Some("Tapewise\nKaneo".to_owned())
     );
 }
 
@@ -1546,7 +1547,7 @@ fn test_artifact_path(name: &str) -> std::path::PathBuf {
     let counter = TEST_PATH_COUNTER.fetch_add(1, Ordering::Relaxed);
 
     env::temp_dir()
-        .join("actavoces-tests")
+        .join("tapewise-tests")
         .join(format!("{}-{counter}", std::process::id()))
         .join(name)
 }

@@ -46,6 +46,13 @@ describe('theme utils', () => {
     expect(readStoredTheme()).toBe('dark');
   });
 
+  it('keeps a choice stored under the pre-rename key', () => {
+    window.localStorage.setItem('actavoces.theme', 'light');
+    expect(readStoredTheme()).toBe('light');
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    expect(readStoredTheme()).toBe('dark');
+  });
+
   it('resolves system mode from the OS preference', () => {
     mockSystemDark(true);
     expect(resolveTheme('system')).toBe('dark');

@@ -13,7 +13,7 @@ static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn temp_directory() -> PathBuf {
     let path = env::temp_dir().join(format!(
-        "actavoces-content-{}-{}",
+        "tapewise-content-{}-{}",
         std::process::id(),
         COUNTER.fetch_add(1, Ordering::SeqCst)
     ));

@@ -32,7 +32,7 @@ foreach ($testName in $testNames) {
 }
 
 Write-Host 'Running Rust binary tests'
-& cargo test --manifest-path $manifestPath --bin actavoces -- --test-threads=1 --nocapture
+& cargo test --manifest-path $manifestPath --bin tapewise -- --test-threads=1 --nocapture
 if ($LASTEXITCODE -ne 0) {
   exit $LASTEXITCODE
 }

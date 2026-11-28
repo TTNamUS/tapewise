@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn zip_extraction_finds_windows_runtime_by_file_name() {
         let root =
-            std::env::temp_dir().join(format!("actavoces-onnxruntime-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("tapewise-onnxruntime-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
         let archive_path = root.join("onnxruntime-win-x64-1.24.2.zip");

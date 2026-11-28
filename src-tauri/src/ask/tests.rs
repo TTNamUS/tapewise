@@ -10,14 +10,14 @@ use crate::ai::BUDGET_DIVISORS;
 use crate::storage::repository::{AppRepository, IndexLine, NewRecording};
 
 fn repository(name: &str) -> AppRepository {
-    let path = std::env::temp_dir().join(format!("actavoces-ask-{name}-{}.db", std::process::id()));
+    let path = std::env::temp_dir().join(format!("tapewise-ask-{name}-{}.db", std::process::id()));
     let _ = fs::remove_file(&path);
 
     AppRepository::open(&path).expect("open repository")
 }
 
 fn directory(name: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("actavoces-ask-{name}-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("tapewise-ask-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&path);
     fs::create_dir_all(&path).unwrap();
 

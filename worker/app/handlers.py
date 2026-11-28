@@ -59,7 +59,7 @@ async def handle(command: WorkerCommand) -> list[WorkerEvent]:
 
 
 async def handle_health_check(command: WorkerCommand) -> list[WorkerEvent]:
-    return [command_event(command=command, name='health.ok', payload={'worker': 'actavoces-worker'})]
+    return [command_event(command=command, name='health.ok', payload={'worker': 'tapewise-worker'})]
 
 
 async def handle_models_status(command: WorkerCommand) -> list[WorkerEvent]:

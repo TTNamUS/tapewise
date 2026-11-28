@@ -3,35 +3,6 @@
 version = 4
 
 [[package]]
-name = "actavoces"
-version = "0.1.0"
-dependencies = [
- "cpal",
- "flate2",
- "hound",
- "ort",
- "parakeet-rs",
- "reqwest 0.12.28",
- "rusqlite",
- "serde",
- "serde_json",
- "symphonia",
- "sysinfo",
- "tar",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-opener",
- "tauri-plugin-process",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "windows-core 0.61.2",
- "zip",
-]
-
-[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4758,6 +4729,35 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.117",
+]
+
+[[package]]
+name = "tapewise"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "flate2",
+ "hound",
+ "ort",
+ "parakeet-rs",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "symphonia",
+ "sysinfo",
+ "tar",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-opener",
+ "tauri-plugin-process",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "windows-core 0.61.2",
+ "zip",
 ]
 
 [[package]]

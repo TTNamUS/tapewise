@@ -1,4 +1,4 @@
-# Actavoces Worker
+# Tapewise Worker
 
 The worker is the planned Python runtime for local transcription, diarization,
 and summary generation. Tauri owns capture, hotkeys, windows, state, and file

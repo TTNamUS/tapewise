@@ -22,7 +22,7 @@ mod tests;
 #[tauri::command]
 pub async fn uninstall_local_runtime(app: tauri::AppHandle) -> Result<AppSnapshot, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let (installing, model_directory) = {
             let repository = state.repository()?;
             let installing = repository
@@ -71,7 +71,7 @@ pub async fn uninstall_local_runtime(app: tauri::AppHandle) -> Result<AppSnapsho
 #[tauri::command]
 pub async fn uninstall_speaker_labels(app: tauri::AppHandle) -> Result<AppSnapshot, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let model_directory = {
             let repository = state.repository()?;
 
@@ -96,7 +96,7 @@ pub async fn uninstall_speaker_labels(app: tauri::AppHandle) -> Result<AppSnapsh
 
 fn publish_snapshot(
     app: &tauri::AppHandle,
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let snapshot = state
         .repository()?

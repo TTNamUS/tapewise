@@ -252,20 +252,20 @@ def test_faster_whisper_adapter_passes_transcription_context_prompt() -> None:
         def transcribe(self, audio_path: str, **kwargs: Any) -> tuple[list[SimpleNamespace], SimpleNamespace]:
             transcribe_calls.append(kwargs)
 
-            return ([SimpleNamespace(start=0.0, end=1.0, text='ActaVoces')], SimpleNamespace(language='en'))
+            return ([SimpleNamespace(start=0.0, end=1.0, text='Tapewise')], SimpleNamespace(language='en'))
 
     result = run_faster_whisper(
         audio_path=Path('recording.wav'),
         model_name='medium',
         language='auto',
-        transcription_context=' ActaVoces \n\nKaneo\nActaVoces ',
+        transcription_context=' Tapewise \n\nKaneo\nTapewise ',
         compute_type='int8',
         model_storage_directory=None,
         model_factory=FakeModel,
     )
 
     assert result.status == 'complete'
-    assert transcribe_calls[0]['initial_prompt'] == 'ActaVoces\nKaneo'
+    assert transcribe_calls[0]['initial_prompt'] == 'Tapewise\nKaneo'
     assert 'language' not in transcribe_calls[0]
 
 
@@ -297,9 +297,9 @@ def test_blank_transcription_context_does_not_pass_initial_prompt() -> None:
 
 
 def test_transcription_context_normalization_bounds_prompt() -> None:
-    context = normalized_transcription_context(context=f'ActaVoces\n\nKaneo\nActaVoces\n{"a" * 4100}')
+    context = normalized_transcription_context(context=f'Tapewise\n\nKaneo\nTapewise\n{"a" * 4100}')
 
-    assert context.startswith('ActaVoces\nKaneo\n')
+    assert context.startswith('Tapewise\nKaneo\n')
     assert len(context) == 4000
 
 

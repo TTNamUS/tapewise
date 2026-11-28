@@ -28,7 +28,7 @@ pub fn emit_snapshot_update(app: &tauri::AppHandle, snapshot: &AppSnapshot) {
 }
 
 pub fn spawn_pipeline_processing(app: tauri::AppHandle) {
-    let state = app.state::<ActavocesState>();
+    let state = app.state::<TapewiseState>();
     let mut running = match state.pipeline_running.lock() {
         Ok(running) => running,
         Err(_) => return,
@@ -42,7 +42,7 @@ pub fn spawn_pipeline_processing(app: tauri::AppHandle) {
     drop(running);
 
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
 
         match run_pipeline_processing(&app, &state) {
             Ok(()) => (),
@@ -64,7 +64,7 @@ pub fn spawn_pipeline_processing(app: tauri::AppHandle) {
 
 pub fn run_pipeline_processing(
     app: &tauri::AppHandle,
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
 ) -> Result<(), String> {
     let finished = {
         let mut repository = state.repository()?;
@@ -105,7 +105,7 @@ pub fn run_pipeline_processing(
 #[tauri::command]
 pub fn resume_pending_jobs(
     app: tauri::AppHandle,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     spawn_pipeline_processing(app.clone());
     let repository = state.repository()?;

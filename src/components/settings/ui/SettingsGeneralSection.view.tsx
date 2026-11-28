@@ -35,7 +35,7 @@ export const SettingsGeneralSection = (): JSX.Element => {
         </SettingRow>
       ))}
       <SettingRow
-        description='Keep ActaVoces running when the window is closed.'
+        description='Keep Tapewise running when the window is closed.'
         label='Close to tray'
       >
         <Switch

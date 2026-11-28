@@ -13,7 +13,7 @@ use super::pipeline::{emit_snapshot_update, spawn_pipeline_processing};
 #[tauri::command]
 pub async fn import_audio_file(app: tauri::AppHandle, path: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
         let source = PathBuf::from(&path);
         let target = {
             let repository = state.repository()?;
