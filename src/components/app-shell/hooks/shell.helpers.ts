@@ -41,4 +41,4 @@ export const NAV_ICON: Record<string, typeof IconBooks> = {
   '/settings': IconSettings
 };
 
-export const COMING_SOON_PATHS: string[] = ['/ask'];
+export const COMING_SOON_PATHS: string[] = [];

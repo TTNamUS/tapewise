@@ -81,3 +81,20 @@ describe('parseMarkdown', () => {
     expect(parseMarkdown('  \n\n')).toEqual([]);
   });
 });
+
+describe('parseInline citations', () => {
+  it('turns [S2 14:05] into a citation with its source and seconds', () => {
+    expect(parseInline('See [S2 14:05] and [3:20].')).toEqual([
+      { type: 'text', text: 'See ' },
+      { type: 'citation', text: 'S2 14:05', source: 'S2', clock: '14:05', seconds: 845 },
+      { type: 'text', text: ' and ' },
+      { type: 'timestamp', text: '3:20', seconds: 200 },
+      { type: 'text', text: '.' }
+    ]);
+  });
+
+  it('keeps hour-long moments and ignores look-alikes', () => {
+    expect(parseInline('[S10 1:02:03]')[0]).toMatchObject({ source: 'S10', seconds: 3723 });
+    expect(parseInline('[T2 14:05] [S2] [S2 xx]').every((node) => node.type === 'text')).toBe(true);
+  });
+});

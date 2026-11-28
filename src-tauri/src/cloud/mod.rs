@@ -1,5 +1,7 @@
 pub(crate) mod audio;
 pub(crate) mod chat;
+#[cfg(test)]
+mod chat_tests;
 pub(crate) mod check;
 #[cfg(test)]
 mod check_tests;

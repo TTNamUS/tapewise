@@ -92,6 +92,23 @@ impl AppRepository {
         transaction.commit()
     }
 
+    /// Every indexed line of one recording in time order.
+    pub(crate) fn transcript_lines(&self, recording_id: &str) -> rusqlite::Result<Vec<IndexLine>> {
+        let mut statement = self.connection.prepare(
+            "SELECT start_seconds, speaker, text FROM transcript_fts
+             WHERE recording_id = ?1 ORDER BY CAST(start_seconds AS REAL), rowid",
+        )?;
+        let rows = statement.query_map(params![recording_id], |row| {
+            Ok(IndexLine {
+                start_seconds: row.get::<_, String>(0)?.parse().unwrap_or(0.0),
+                speaker: row.get(1)?,
+                text: row.get(2)?,
+            })
+        })?;
+
+        rows.collect()
+    }
+
     pub(crate) fn search_transcripts(
         &self,
         fts_query: &str,

@@ -280,4 +280,17 @@ describe('useRecordingDetail', () => {
     expect(result.current.data.highlightHotkey).toBe('CommandOrControl+Shift+H');
     vi.mocked(listHighlights).mockResolvedValue([]);
   });
+
+  it('opens the chat tab and asks for an AI provider when none is set', async () => {
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    act(() => result.current.actions.onTab('chat'));
+
+    expect(result.current.data.tab).toBe('chat');
+    expect(result.current.ask.status.aiConfigured).toBe(false);
+    expect(result.current.ask.data.suggestions.length).toBeGreaterThan(0);
+
+    act(() => result.current.actions.onTab('nonsense'));
+    expect(result.current.data.tab).toBe('transcript');
+  });
 });

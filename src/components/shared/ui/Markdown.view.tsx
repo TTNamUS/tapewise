@@ -5,12 +5,17 @@ import type { BlockNode, InlineNode } from '../../../utils/markdown';
 interface MarkdownProps {
   blocks: BlockNode[];
   class?: string;
+  onCite?: (source: string, seconds: number) => void;
   onSeek?: (seconds: number) => void;
+  /** Display name for a source tag such as S2 (defaults to the tag). */
+  citeLabel?: (source: string) => string;
 }
 
 interface InlinesProps {
   inlines: InlineNode[];
+  onCite?: (source: string, seconds: number) => void;
   onSeek?: (seconds: number) => void;
+  citeLabel?: (source: string) => string;
 }
 
 const HEADING_CLASS: Record<number, string> = {
@@ -20,7 +25,7 @@ const HEADING_CLASS: Record<number, string> = {
   4: 'font-semibold text-sm text-ink-2'
 };
 
-const Inlines = ({ inlines, onSeek }: InlinesProps): JSX.Element => (
+const Inlines = ({ citeLabel, inlines, onCite, onSeek }: InlinesProps): JSX.Element => (
   <>
     {inlines.map((node, index) => {
       const key = `${node.type}-${index}`;
@@ -72,12 +77,31 @@ const Inlines = ({ inlines, onSeek }: InlinesProps): JSX.Element => (
         );
       }
 
+      if (node.type === 'citation') {
+        return (
+          <button
+            class='focus-ring rounded-md bg-canvas-3 px-1 font-mono text-[12px] tabular-nums hover:bg-ember-soft'
+            key={key}
+            onClick={() => onCite?.(node.source, node.seconds)}
+            type='button'
+          >
+            {citeLabel?.(node.source) ?? node.source} {node.clock}
+          </button>
+        );
+      }
+
       return <span key={key}>{node.text}</span>;
     })}
   </>
 );
 
-export const Markdown = ({ blocks, class: classProp, onSeek }: MarkdownProps): JSX.Element => (
+export const Markdown = ({
+  blocks,
+  citeLabel,
+  class: classProp,
+  onCite,
+  onSeek
+}: MarkdownProps): JSX.Element => (
   <div class={clsx('select-text flex flex-col gap-3 text-[15px] leading-relaxed', classProp)}>
     {blocks.map((block, index) => {
       const key = `${block.type}-${index}`;
@@ -85,7 +109,12 @@ export const Markdown = ({ blocks, class: classProp, onSeek }: MarkdownProps): J
       if (block.type === 'heading') {
         return (
           <h3 class={HEADING_CLASS[block.level]} key={key}>
-            <Inlines inlines={block.inlines} onSeek={onSeek} />
+            <Inlines
+              inlines={block.inlines}
+              citeLabel={citeLabel}
+              onCite={onCite}
+              onSeek={onSeek}
+            />
           </h3>
         );
       }
@@ -100,7 +129,7 @@ export const Markdown = ({ blocks, class: classProp, onSeek }: MarkdownProps): J
           >
             {block.items.map((item, itemIndex) => (
               <li key={`${key}-${itemIndex}`}>
-                <Inlines inlines={item} onSeek={onSeek} />
+                <Inlines inlines={item} citeLabel={citeLabel} onCite={onCite} onSeek={onSeek} />
               </li>
             ))}
           </Tag>
@@ -110,7 +139,12 @@ export const Markdown = ({ blocks, class: classProp, onSeek }: MarkdownProps): J
       if (block.type === 'quote') {
         return (
           <blockquote class='border-line-2 border-l-2 pl-3 text-ink-2' key={key}>
-            <Inlines inlines={block.inlines} onSeek={onSeek} />
+            <Inlines
+              inlines={block.inlines}
+              citeLabel={citeLabel}
+              onCite={onCite}
+              onSeek={onSeek}
+            />
           </blockquote>
         );
       }
@@ -125,7 +159,7 @@ export const Markdown = ({ blocks, class: classProp, onSeek }: MarkdownProps): J
 
       return (
         <p key={key}>
-          <Inlines inlines={block.inlines} onSeek={onSeek} />
+          <Inlines inlines={block.inlines} citeLabel={citeLabel} onCite={onCite} onSeek={onSeek} />
         </p>
       );
     })}

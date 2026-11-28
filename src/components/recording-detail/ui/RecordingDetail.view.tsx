@@ -1,5 +1,6 @@
 import { IconAlertTriangle, IconArrowLeft } from '@tabler/icons-react';
 import type { JSX } from 'preact';
+import { AskThread } from '../../ask/ui/AskThread.view';
 import { Button } from '../../shared/ui/Button.view';
 import { Card } from '../../shared/ui/Card.view';
 import { ConfirmDeleteDialog } from '../../shared/ui/ConfirmDeleteDialog.view';
@@ -25,7 +26,7 @@ interface RecordingDetailViewProps {
 const TAB_ITEMS = [
   { value: 'transcript', label: 'Transcript' },
   { value: 'summary', label: 'Summary' },
-  { value: 'chat', label: 'Chat', disabled: true, title: 'Coming soon' }
+  { value: 'chat', label: 'Chat' }
 ];
 
 const modeItems = (hasCleaned: boolean) => [
@@ -128,11 +129,11 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
             {detail.status.contentError === null ? null : (
               <p class='text-ember text-sm'>{detail.status.contentError}</p>
             )}
-            {detail.data.tab === 'transcript' ? (
-              <TranscriptView detail={detail} />
-            ) : (
-              <SummaryView detail={detail} />
-            )}
+            {detail.data.tab === 'transcript' ? <TranscriptView detail={detail} /> : null}
+            {detail.data.tab === 'summary' ? <SummaryView detail={detail} /> : null}
+            {detail.data.tab === 'chat' ? (
+              <AskThread ask={detail.ask} placeholder='Ask about this recording…' />
+            ) : null}
           </div>
         </div>
       </>

@@ -301,3 +301,24 @@ export interface HighlightAdded {
   recordingId: string;
   seconds: number;
 }
+
+export interface AskSource {
+  tag: string;
+  recordingId: string;
+  title: string;
+}
+
+export interface AskTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AskAnswer {
+  text: string;
+  sources: AskSource[];
+}
+
+export interface AskDelta {
+  requestId: string;
+  delta: string;
+}

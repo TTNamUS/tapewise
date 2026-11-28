@@ -1,3 +1,4 @@
+pub(crate) mod ask;
 pub(crate) mod audio_import;
 pub(crate) mod cleanup;
 pub(crate) mod connection;

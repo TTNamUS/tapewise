@@ -31,6 +31,7 @@ import {
 import { renderHtml } from '../../../utils/transcript-export-html';
 import { useAppContext } from '../../app-shell/context/AppContext';
 import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
+import { useAsk } from '../../ask/hooks/useAsk.hook';
 import { recordingRowStatus } from '../../library/hooks/library.helpers';
 import {
   canRerunSummary,
@@ -49,11 +50,17 @@ import { useAudioPlayer } from './useAudioPlayer.hook';
 import { useRecordingHighlights } from './useRecordingHighlights.hook';
 import { useRecordingOrganize } from './useRecordingOrganize.hook';
 
-export type DetailTab = 'transcript' | 'summary';
+export type DetailTab = 'transcript' | 'summary' | 'chat';
 export type TranscriptMode = 'speaker' | 'raw' | 'cleaned';
 
 type InputEvent = JSX.TargetedEvent<HTMLInputElement>;
 type SubmitEvent = JSX.TargetedEvent<HTMLFormElement>;
+
+const RECORDING_SUGGESTIONS = [
+  'Summarize this in three bullets',
+  'What decisions were made?',
+  'List the action items and who owns them'
+];
 
 const blocksOf = (markdown: string | null) => (markdown === null ? null : parseMarkdown(markdown));
 
@@ -311,10 +318,20 @@ export const useRecordingDetail = (id: string) => {
   };
 
   const organize = useRecordingOrganize(id);
+  const ask = useAsk({
+    recordingId: id,
+    aiConfigured:
+      snapshot.settings.providerBaseUrl.trim() !== '' &&
+      snapshot.settings.providerModel.trim() !== '',
+    suggestions: RECORDING_SUGGESTIONS,
+    onSeek: player.playFrom,
+    onOpenAiSettings: () => app.navigation.navigateTo(settingsPath('ai'))
+  });
 
   return {
     organize,
     highlights,
+    ask,
     data: {
       recording,
       highlightHotkey: app.data.displayHotkey(HIGHLIGHT_HOTKEY),
@@ -453,7 +470,7 @@ export const useRecordingDetail = (id: string) => {
       onBack: () => app.navigation.navigateTo(LIBRARY_PATH),
       onOpenAiSettings: () => app.navigation.navigateTo(settingsPath('ai')),
       onTab: (value: string) => {
-        tab.value = value === 'summary' ? 'summary' : 'transcript';
+        tab.value = value === 'summary' || value === 'chat' ? value : 'transcript';
       },
       onMode: (value: string) => {
         mode.value = value === 'raw' || value === 'cleaned' ? value : 'speaker';

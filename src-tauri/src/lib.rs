@@ -1,5 +1,6 @@
 mod app;
 mod artifacts;
+mod ask;
 mod capture;
 mod cloud;
 mod diagnostics;
@@ -121,6 +122,7 @@ pub fn run() {
             app::commands::settings::setup_speaker_labels,
             app::commands::cleanup::cleanup_recording_transcript,
             app::commands::search::search_transcripts,
+            app::commands::ask::ask_question,
             app::commands::audio_import::import_audio_file,
             app::commands::highlights::mark_highlight,
             app::commands::highlights::add_highlight,

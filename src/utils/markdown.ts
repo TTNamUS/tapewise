@@ -1,7 +1,8 @@
 export type InlineNode =
   | { type: 'text' | 'bold' | 'italic' | 'code'; text: string }
   | { type: 'link'; text: string; href: string }
-  | { type: 'timestamp'; text: string; seconds: number };
+  | { type: 'timestamp'; text: string; seconds: number }
+  | { type: 'citation'; text: string; source: string; clock: string; seconds: number };
 
 export type BlockNode =
   | { type: 'heading'; level: 1 | 2 | 3 | 4; inlines: InlineNode[] }
@@ -11,13 +12,13 @@ export type BlockNode =
   | { type: 'code'; text: string };
 
 const INLINE_PATTERN =
-  /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\[(\d{1,2}:\d{2}(?::\d{2})?)\](?!\()/g;
+  /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\[(\d{1,2}:\d{2}(?::\d{2})?)\](?!\()|\[(S\d{1,2}) (\d{1,2}:\d{2}(?::\d{2})?)\]/g;
 
 const clockSeconds = (clock: string): number =>
   clock.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 
 const inlineFromMatch = (match: RegExpMatchArray): InlineNode => {
-  const [, code, bold, italic, linkText, href, clock] = match;
+  const [, code, bold, italic, linkText, href, clock, source, sourceClock] = match;
 
   if (code !== undefined) {
     return { type: 'code', text: code };
@@ -33,6 +34,16 @@ const inlineFromMatch = (match: RegExpMatchArray): InlineNode => {
 
   if (linkText !== undefined && href !== undefined) {
     return { type: 'link', text: linkText, href };
+  }
+
+  if (source !== undefined && sourceClock !== undefined) {
+    return {
+      type: 'citation',
+      text: `${source} ${sourceClock}`,
+      source,
+      clock: sourceClock,
+      seconds: clockSeconds(sourceClock)
+    };
   }
 
   return { type: 'timestamp', text: clock ?? '', seconds: clockSeconds(clock ?? '0:00') };
