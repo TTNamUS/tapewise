@@ -277,7 +277,7 @@ fn title_slug(value: &str) -> String {
     }
 }
 
-fn available_directory(directory: &Path) -> PathBuf {
+pub(crate) fn available_directory(directory: &Path) -> PathBuf {
     if !directory.exists() {
         return directory.to_path_buf();
     }

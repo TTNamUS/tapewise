@@ -1,7 +1,9 @@
+import { open } from '@tauri-apps/plugin-dialog';
 import { act, renderHook, waitFor } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppContext } from '../components/app-shell/context/AppContext';
 import { useLibrary } from '../components/library/hooks/useLibrary.hook';
+import { importAudioFile } from '../services/desktop/import.service';
 import { listOrganization, setRecordingFolder } from '../services/desktop/organization.service';
 import { searchTranscripts } from '../services/desktop/recording-content.service';
 import { organizationStore } from '../stores/organization.store';
@@ -9,6 +11,8 @@ import { seekStore } from '../stores/seek.store';
 import type { Recording } from '../types/desktop';
 
 vi.mock('../components/app-shell/context/AppContext', () => ({ useAppContext: vi.fn() }));
+vi.mock('@tauri-apps/plugin-dialog', () => ({ open: vi.fn() }));
+vi.mock('../services/desktop/import.service', () => ({ importAudioFile: vi.fn() }));
 vi.mock('../services/desktop/organization.service', () => ({
   listOrganization: vi.fn(),
   setRecordingFolder: vi.fn()
@@ -223,5 +227,49 @@ describe('useLibrary', () => {
         ?.onSelect()
     );
     expect(setRecordingFolder).toHaveBeenCalledWith('b', 'f1');
+  });
+
+  it('imports the picked audio file and opens the new recording', async () => {
+    vi.mocked(open).mockResolvedValue('C:/audio/call.mp3');
+    vi.mocked(importAudioFile).mockResolvedValue('recording-9');
+    const { result } = renderHook(() => useLibrary());
+
+    await act(() => result.current.actions.onImport());
+
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        multiple: false,
+        filters: [expect.objectContaining({ extensions: expect.arrayContaining(['mp3', 'm4a']) })]
+      })
+    );
+    expect(importAudioFile).toHaveBeenCalledWith('C:/audio/call.mp3');
+    expect(navigateTo).toHaveBeenCalledWith('/recordings/recording-9');
+    expect(result.current.status.importing).toBe(false);
+  });
+
+  it('does nothing when the file dialog is cancelled', async () => {
+    vi.mocked(open).mockResolvedValue(null);
+    const { result } = renderHook(() => useLibrary());
+
+    await act(() => result.current.actions.onImport());
+
+    expect(importAudioFile).not.toHaveBeenCalled();
+    expect(navigateTo).not.toHaveBeenCalled();
+  });
+
+  it('shows the error when the import fails and lets the user retry', async () => {
+    vi.mocked(open).mockResolvedValue('C:/audio/notes.wav');
+    vi.mocked(importAudioFile).mockRejectedValueOnce('This file format is not supported');
+    vi.mocked(importAudioFile).mockResolvedValueOnce('recording-10');
+    const { result } = renderHook(() => useLibrary());
+
+    await act(() => result.current.actions.onImport());
+    expect(result.current.data.importError).toBe('This file format is not supported');
+    expect(result.current.status.importing).toBe(false);
+    expect(navigateTo).not.toHaveBeenCalled();
+
+    await act(() => result.current.actions.onImport());
+    expect(result.current.data.importError).toBeNull();
+    expect(navigateTo).toHaveBeenCalledWith('/recordings/recording-10');
   });
 });

@@ -1,14 +1,18 @@
 import { type Signal, useSignal } from '@preact/signals';
+import { open } from '@tauri-apps/plugin-dialog';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { importAudioFile } from '../../../services/desktop/import.service';
 import { setRecordingFolder } from '../../../services/desktop/organization.service';
 import { searchTranscripts } from '../../../services/desktop/recording-content.service';
 import { seekStore } from '../../../stores/seek.store';
 import type { Recording, TranscriptSearchHit } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
+import { IMPORT_EXTENSIONS } from '../../../utils/import-formats';
 import { recordingPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
 import { useAppContext } from '../../app-shell/context/AppContext';
+import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
 import {
   filingOf,
   filterByOrganization,
@@ -70,6 +74,8 @@ export const useLibrary = () => {
   }, [searchText]);
 
   const deleteTarget = useSignal<Recording | null>(null);
+  const importing = useSignal(false);
+  const importError = useSignal<string | null>(null);
   const renameId = useSignal<string | null>(null);
   const renameDraft = useSignal('');
   const { recording: actions } = app.actions;
@@ -257,20 +263,43 @@ export const useLibrary = () => {
               })),
               onOpen: () => app.navigation.navigateTo(recordingPath(processing.id))
             },
-      deleteTitle: deleteTarget.value?.title ?? null
+      deleteTitle: deleteTarget.value?.title ?? null,
+      importError: importError.value
     },
     status: {
       isEmpty: count === 0,
       noResults: count > 0 && visible.length === 0 && hitGroups.size === 0,
       busy,
       hotkey: app.data.displayHotkey(snapshot.settings.hotkey),
-      isRecording: app.status.isRecording.value
+      isRecording: app.status.isRecording.value,
+      importing: importing.value
     },
     actions: {
       onSearchInput: (event: JSX.TargetedEvent<HTMLInputElement>) => {
         query.value = event.currentTarget.value;
       },
       onRecord: app.actions.startRecording,
+      onImport: async () => {
+        const picked = await open({
+          multiple: false,
+          filters: [{ name: 'Audio and video', extensions: IMPORT_EXTENSIONS }]
+        });
+
+        if (typeof picked !== 'string') {
+          return;
+        }
+
+        importing.value = true;
+        importError.value = null;
+
+        try {
+          app.navigation.navigateTo(recordingPath(await importAudioFile(picked)));
+        } catch (error) {
+          importError.value = errorMessage(error, 'Unable to import this file');
+        } finally {
+          importing.value = false;
+        }
+      },
       onCancelDelete: () => {
         deleteTarget.value = null;
       },

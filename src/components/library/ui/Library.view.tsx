@@ -1,4 +1,4 @@
-import { IconMicrophone, IconSearch } from '@tabler/icons-react';
+import { IconMicrophone, IconSearch, IconUpload } from '@tabler/icons-react';
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
 import { ConfirmDeleteDialog } from '../../shared/ui/ConfirmDeleteDialog.view';
@@ -21,27 +21,42 @@ export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
   <div class='mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-8 px-8 py-8'>
     <PageHeader
       actions={
-        library.status.isEmpty ? undefined : (
-          <div class='relative flex w-72 items-center'>
-            <IconSearch
-              aria-hidden='true'
-              className='pointer-events-none absolute left-3 text-ink-3'
-              size={16}
-              stroke={1.75}
-            />
-            <Input
-              aria-label='Search recordings'
-              class='w-full pl-9'
-              onInput={library.actions.onSearchInput}
-              placeholder='Search titles and transcripts'
-              value={library.data.query}
-            />
-          </div>
-        )
+        <div class='flex items-center gap-3'>
+          {library.status.isEmpty ? null : (
+            <div class='relative flex w-72 items-center'>
+              <IconSearch
+                aria-hidden='true'
+                className='pointer-events-none absolute left-3 text-ink-3'
+                size={16}
+                stroke={1.75}
+              />
+              <Input
+                aria-label='Search recordings'
+                class='w-full pl-9'
+                onInput={library.actions.onSearchInput}
+                placeholder='Search titles and transcripts'
+                value={library.data.query}
+              />
+            </div>
+          )}
+          <Button
+            disabled={library.status.importing}
+            onClick={library.actions.onImport}
+            title='Import an audio or video file'
+            variant='outline'
+          >
+            <IconUpload aria-hidden='true' size={15} stroke={1.75} />
+            {library.status.importing ? 'Importing…' : 'Import'}
+          </Button>
+        </div>
       }
       subtitle={library.data.subtitle}
       title='Library'
     />
+
+    {library.data.importError === null ? null : (
+      <p class='text-[13px] text-ember'>{library.data.importError}</p>
+    )}
 
     {library.data.nowProcessing === null ? null : (
       <NowProcessingCard processing={library.data.nowProcessing} />
