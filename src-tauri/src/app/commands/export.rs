@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-const ALLOWED_EXTENSIONS: [&str; 3] = ["txt", "md", "srt"];
+const ALLOWED_EXTENSIONS: [&str; 4] = ["txt", "md", "srt", "html"];
 
 /// Writes a transcript export to a path the user picked in the Save dialog.
 #[tauri::command]
@@ -17,7 +17,7 @@ pub(crate) fn write_export_file(path: &Path, content: &str) -> Result<(), String
         .unwrap_or_default();
 
     if !ALLOWED_EXTENSIONS.contains(&extension.as_str()) {
-        return Err("Exports must be saved as .txt, .md or .srt".to_owned());
+        return Err("Exports must be saved as .txt, .md, .srt or .html".to_owned());
     }
 
     fs::write(path, content).map_err(|error| format!("Unable to save {}: {error}", path.display()))

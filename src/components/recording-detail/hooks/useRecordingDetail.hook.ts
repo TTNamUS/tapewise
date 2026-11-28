@@ -17,11 +17,12 @@ import { parseMarkdown } from '../../../utils/markdown';
 import { LIBRARY_PATH, settingsPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
 import {
-  type ExportFormat,
   exportFileName,
   exportLinesFrom,
-  renderExport
+  renderExport,
+  type SaveFormat
 } from '../../../utils/transcript-export';
+import { renderHtml } from '../../../utils/transcript-export-html';
 import { useAppContext } from '../../app-shell/context/AppContext';
 import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
 import { recordingRowStatus } from '../../library/hooks/library.helpers';
@@ -236,7 +237,14 @@ export const useRecordingDetail = (id: string) => {
     }
   };
 
-  const saveTranscript = async (format: ExportFormat) => {
+  const dateLabel =
+    recording === null
+      ? ''
+      : `${formatDay(recording.startedAt)} at ${formatTime(recording.startedAt)}`;
+  const durationLabel =
+    recording?.durationSeconds == null ? '—' : formatClock(recording.durationSeconds);
+
+  const saveTranscript = async (format: SaveFormat) => {
     try {
       const path = await save({
         defaultPath: exportFileName(exportTitle, format),
@@ -247,24 +255,30 @@ export const useRecordingDetail = (id: string) => {
         return;
       }
 
-      await writeTextExport(path, renderExport(format, exportTitle, exportLines));
+      await writeTextExport(
+        path,
+        format === 'html'
+          ? renderHtml({
+              title: exportTitle,
+              meta: [dateLabel, durationLabel]
+                .filter((part) => part !== '' && part !== '—')
+                .join(' · '),
+              summaryMarkdown: content.value?.summaryMarkdown ?? null,
+              lines: exportLines
+            })
+          : renderExport(format, exportTitle, exportLines)
+      );
       announceExport(true, `Saved .${format}`);
     } catch (error) {
       announceExport(false, errorMessage(error, 'Unable to save transcript'));
     }
   };
 
-  const dateLabel =
-    recording === null
-      ? ''
-      : `${formatDay(recording.startedAt)} at ${formatTime(recording.startedAt)}`;
-
   return {
     data: {
       recording,
       dateLabel,
-      durationLabel:
-        recording?.durationSeconds == null ? '—' : formatClock(recording.durationSeconds),
+      durationLabel,
       status: recording === null ? ('idle' as const) : recordingRowStatus(recording),
       progress: recording === null ? 0 : recordingProgress(recording),
       pipelineMessage: recording === null ? '' : recordingPipelineStatus(recording).message,
@@ -355,7 +369,7 @@ export const useRecordingDetail = (id: string) => {
       })),
       exportItems: [
         { label: 'Copy transcript', disabled: exportLines.length === 0, onSelect: copyTranscript },
-        ...(['txt', 'md', 'srt'] as const).map((format) => ({
+        ...(['txt', 'md', 'srt', 'html'] as const).map((format) => ({
           label: `Save as .${format}`,
           disabled: exportLines.length === 0,
           onSelect: () => {

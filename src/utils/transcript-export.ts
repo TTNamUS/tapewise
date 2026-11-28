@@ -1,6 +1,7 @@
 import type { RecordingContent } from '../types/desktop';
 
 export type ExportFormat = 'txt' | 'md' | 'srt';
+export type SaveFormat = ExportFormat | 'html';
 
 export interface ExportLine {
   start: number;
@@ -54,7 +55,7 @@ export const exportLinesFrom = (
   return parseRawLines(content.rawTranscriptMarkdown ?? '');
 };
 
-const clock = (totalSeconds: number): string => {
+export const clock = (totalSeconds: number): string => {
   const seconds = Math.max(0, Math.floor(totalSeconds));
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
@@ -110,7 +111,7 @@ export const renderExport = (format: ExportFormat, title: string, lines: ExportL
   }
 };
 
-export const exportFileName = (title: string, format: ExportFormat): string => {
+export const exportFileName = (title: string, format: SaveFormat): string => {
   const safe = title
     .replace(/[\\/:*?"<>|]+/g, ' ')
     .replace(/\s+/g, ' ')
