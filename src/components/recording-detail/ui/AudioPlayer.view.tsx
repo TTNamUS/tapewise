@@ -14,8 +14,8 @@ interface AudioPlayerProps {
 
 export const AudioPlayer = ({ detail }: AudioPlayerProps): JSX.Element =>
   detail.data.player.available ? (
-    <div class='flex flex-col gap-3'>
-      <div class='flex items-center gap-2'>
+    <div class='flex items-center gap-3'>
+      <div class='flex items-center gap-1'>
         <Button
           aria-label='Back 10 seconds'
           onClick={detail.actions.onSkipBack}
@@ -44,13 +44,13 @@ export const AudioPlayer = ({ detail }: AudioPlayerProps): JSX.Element =>
         >
           <IconRewindForward10 aria-hidden='true' size={18} stroke={1.75} />
         </Button>
-        <span class='ml-auto whitespace-nowrap font-mono text-[12px] text-ink-2 tabular-nums'>
-          {detail.data.player.currentLabel} / {detail.data.player.durationLabel}
-        </span>
       </div>
+      <span class='w-11 shrink-0 text-right font-mono text-[12px] text-ink-2 tabular-nums'>
+        {detail.data.player.currentLabel}
+      </span>
       <input
         aria-label='Seek'
-        class='focus-ring h-1 w-full cursor-pointer accent-accent'
+        class='focus-ring h-1 min-w-0 flex-1 cursor-pointer accent-accent'
         max={detail.data.player.duration}
         min={0}
         onInput={detail.actions.onSeekInput}
@@ -58,6 +58,9 @@ export const AudioPlayer = ({ detail }: AudioPlayerProps): JSX.Element =>
         type='range'
         value={detail.data.player.currentTime}
       />
+      <span class='w-11 shrink-0 font-mono text-[12px] text-ink-3 tabular-nums'>
+        {detail.data.player.durationLabel}
+      </span>
     </div>
   ) : (
     <p class='text-[13px] text-ink-3'>Audio is not available for this recording.</p>

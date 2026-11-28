@@ -171,6 +171,33 @@ describe('useLibrary', () => {
     expect(result.current.data.deleteTitle).toBeNull();
   });
 
+  it('goes back to the library after deleting the recording that is open', async () => {
+    const { result } = renderHook(() => useLibrary('a'));
+    const deleteItem = rowById(result, 'a')?.menuItems.find((item) => item.label === 'Delete');
+
+    act(() => deleteItem?.onSelect());
+    await act(() => result.current.actions.onConfirmDelete());
+
+    expect(navigateTo).toHaveBeenCalledWith('/');
+  });
+
+  it('stays on the open recording when another one is deleted', async () => {
+    const { result } = renderHook(() => useLibrary('b'));
+    const deleteItem = rowById(result, 'a')?.menuItems.find((item) => item.label === 'Delete');
+
+    act(() => deleteItem?.onSelect());
+    await act(() => result.current.actions.onConfirmDelete());
+
+    expect(navigateTo).not.toHaveBeenCalled();
+  });
+
+  it('marks only the open recording as active', () => {
+    const { result } = renderHook(() => useLibrary('b'));
+
+    expect(rowById(result, 'b')?.isActive).toBe(true);
+    expect(rowById(result, 'a')?.isActive).toBe(false);
+  });
+
   it('opens the recording detail from a row', () => {
     const { result } = renderHook(() => useLibrary());
 

@@ -307,6 +307,12 @@ describe('useRecordingDetail', () => {
     expect(result.current.ask.status.aiConfigured).toBe(false);
     expect(result.current.ask.data.suggestions.length).toBeGreaterThan(0);
 
+    act(() => result.current.actions.onTab('moments'));
+    expect(result.current.data.tab).toBe('moments');
+
+    act(() => result.current.actions.onTab('details'));
+    expect(result.current.data.tab).toBe('details');
+
     act(() => result.current.actions.onTab('nonsense'));
     expect(result.current.data.tab).toBe('transcript');
   });

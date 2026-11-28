@@ -12,7 +12,7 @@ interface ActivityViewProps {
 }
 
 export const ActivityView = ({ activity }: ActivityViewProps): JSX.Element => (
-  <div class='mx-auto flex w-full max-w-5xl flex-col gap-8 px-8 py-8'>
+  <div class='mx-auto flex w-full max-w-3xl flex-col gap-6 px-8 py-6'>
     <PageHeader subtitle='Processing starts automatically after capture stops.' title='Activity' />
 
     {activity.data.current === null ? (

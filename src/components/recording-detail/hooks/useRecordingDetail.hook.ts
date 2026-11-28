@@ -52,7 +52,9 @@ import { useRecordingHighlights } from './useRecordingHighlights.hook';
 import { useRecordingOrganize } from './useRecordingOrganize.hook';
 import { useRecordingShare } from './useRecordingShare.hook';
 
-export type DetailTab = 'transcript' | 'summary' | 'chat';
+export type DetailTab = 'transcript' | 'summary' | 'chat' | 'moments' | 'details';
+
+const DETAIL_TABS: DetailTab[] = ['transcript', 'summary', 'chat', 'moments', 'details'];
 export type TranscriptMode = 'speaker' | 'raw' | 'cleaned';
 
 type InputEvent = JSX.TargetedEvent<HTMLInputElement>;
@@ -490,7 +492,7 @@ export const useRecordingDetail = (id: string) => {
       onBack: () => app.navigation.navigateTo(LIBRARY_PATH),
       onOpenAiSettings: () => app.navigation.navigateTo(settingsPath('ai')),
       onTab: (value: string) => {
-        tab.value = value === 'summary' || value === 'chat' ? value : 'transcript';
+        tab.value = DETAIL_TABS.find((item) => item === value) ?? 'transcript';
       },
       onMode: (value: string) => {
         mode.value = value === 'raw' || value === 'cleaned' ? value : 'speaker';

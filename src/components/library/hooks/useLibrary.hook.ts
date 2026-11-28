@@ -9,7 +9,7 @@ import { seekStore } from '../../../stores/seek.store';
 import type { Recording, TranscriptSearchHit } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { IMPORT_EXTENSIONS } from '../../../utils/import-formats';
-import { recordingPath } from '../../../utils/routes';
+import { LIBRARY_PATH, recordingPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
 import { useAppContext } from '../../app-shell/context/AppContext';
 import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
@@ -39,7 +39,7 @@ const SEARCH_DEBOUNCE_MS = 250;
 const MIN_SEARCH_LENGTH = 2;
 const MAX_TAG_CHIPS = 8;
 
-export const useLibrary = () => {
+export const useLibrary = (activeId: string | null = null) => {
   const app = useAppContext();
   const query = useSignal('');
   const transcriptHits = useSignal<TranscriptSearchHit[]>([]);
@@ -94,6 +94,7 @@ export const useLibrary = () => {
       folderName: filing.folderName,
       tags: filing.tags,
       id: recording.id,
+      isActive: recording.id === activeId,
       title: recording.title,
       dateLabel: formatDay(recording.startedAt),
       timeLabel: formatTime(recording.startedAt),
@@ -226,7 +227,7 @@ export const useLibrary = () => {
   return {
     data: {
       query: query.value,
-      subtitle: `${count} ${count === 1 ? 'recording' : 'recordings'}, all on this computer.`,
+      count,
       folderChips,
       tagChips,
       transcriptMatches: [...hitGroups.entries()].map(([recordingId, hits]) => ({
@@ -310,6 +311,10 @@ export const useLibrary = () => {
 
         if (target !== null) {
           await actions.removeConfirmed(target);
+
+          if (target.id === activeId) {
+            app.navigation.navigateTo(LIBRARY_PATH);
+          }
         }
       }
     }

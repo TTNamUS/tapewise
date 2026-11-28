@@ -12,7 +12,7 @@ interface RecordingHeaderProps {
 }
 
 export const RecordingHeader = ({ detail, title }: RecordingHeaderProps): JSX.Element => (
-  <header class='flex items-start justify-between gap-6'>
+  <header class='flex items-start justify-between gap-4'>
     <div class='flex min-w-0 flex-1 flex-col gap-2'>
       {detail.status.editingTitle ? (
         <form class='flex items-center gap-2' onSubmit={detail.actions.onSubmitTitle}>
@@ -48,9 +48,14 @@ export const RecordingHeader = ({ detail, title }: RecordingHeaderProps): JSX.El
       </p>
     </div>
     <div class='flex shrink-0 items-center gap-2'>
-      <Button onClick={detail.actions.onOpenFolder} size='sm' variant='outline'>
-        <IconFolderOpen aria-hidden='true' size={15} stroke={1.75} />
-        Open folder
+      <Button
+        aria-label='Open folder'
+        onClick={detail.actions.onOpenFolder}
+        size='iconSm'
+        title='Open the recording folder'
+        variant='ghost'
+      >
+        <IconFolderOpen aria-hidden='true' size={16} stroke={1.75} />
       </Button>
       <Menu
         ariaLabel='Share'
@@ -65,7 +70,7 @@ export const RecordingHeader = ({ detail, title }: RecordingHeaderProps): JSX.El
           ...item,
           disabled: item.disabled || detail.status.busy
         }))}
-        label='Re-run summary'
+        label='Re-run'
       />
       <Button
         aria-label='Delete recording'

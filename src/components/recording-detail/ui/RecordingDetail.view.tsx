@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconArrowLeft } from '@tabler/icons-react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { JSX } from 'preact';
 import { AskThread } from '../../ask/ui/AskThread.view';
 import { AskToolbar } from '../../ask/ui/AskToolbar.view';
@@ -27,7 +27,9 @@ interface RecordingDetailViewProps {
 const TAB_ITEMS = [
   { value: 'transcript', label: 'Transcript' },
   { value: 'summary', label: 'Summary' },
-  { value: 'chat', label: 'Chat' }
+  { value: 'chat', label: 'Ask' },
+  { value: 'moments', label: 'Moments' },
+  { value: 'details', label: 'Details' }
 ];
 
 const modeItems = (hasCleaned: boolean) => [
@@ -37,54 +39,40 @@ const modeItems = (hasCleaned: boolean) => [
 ];
 
 export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.Element => (
-  <div class='mx-auto flex w-full max-w-5xl flex-col gap-6 px-8 py-8'>
-    <button
-      class='focus-ring inline-flex w-fit items-center gap-1.5 rounded-md text-ink-2 text-sm hover:text-ink'
-      onClick={detail.actions.onBack}
-      type='button'
-    >
-      <IconArrowLeft aria-hidden='true' size={14} stroke={1.75} />
-      Library
-    </button>
-
+  <div class='flex h-full min-h-0 flex-col'>
     {detail.data.recording === null ? (
       <p class='py-16 text-center text-ink-2'>This recording no longer exists.</p>
     ) : (
       <>
-        <RecordingHeader detail={detail} title={detail.data.recording.title} />
-        <RecordingOrganize detail={detail} />
-        <SpeakerChips detail={detail} />
-        <TalkTimeBar detail={detail} />
+        <div class='scroll-pane min-h-0 flex-1'>
+          <div class='mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-5'>
+            <RecordingHeader detail={detail} title={detail.data.recording.title} />
+            <RecordingOrganize detail={detail} />
 
-        {detail.data.recording.captureErrors.map((error) => (
-          <p
-            class='flex items-center gap-2 rounded-lg bg-amber-soft px-3 py-2 text-[13px]'
-            key={`${error.source}-${error.message}`}
-          >
-            <IconAlertTriangle aria-hidden='true' className='shrink-0' size={16} stroke={1.75} />
-            {error.source === 'system' ? 'System audio' : 'Microphone'} not captured:{' '}
-            {error.message}
-          </p>
-        ))}
+            {detail.data.recording.captureErrors.map((error) => (
+              <p
+                class='flex items-center gap-2 rounded-lg bg-amber-soft px-3 py-2 text-[13px]'
+                key={`${error.source}-${error.message}`}
+              >
+                <IconAlertTriangle
+                  aria-hidden='true'
+                  className='shrink-0'
+                  size={16}
+                  stroke={1.75}
+                />
+                {error.source === 'system' ? 'System audio' : 'Microphone'} not captured:{' '}
+                {error.message}
+              </p>
+            ))}
 
-        <div class='grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] items-start gap-8'>
-          <Card class='sticky top-6 flex flex-col gap-6 p-5'>
-            <AudioPlayer detail={detail} />
-            <PipelinePanel detail={detail} />
-            <SpeakersPanel detail={detail} />
-            <HighlightsPanel detail={detail} />
-            <FilesPanel detail={detail} />
-          </Card>
-
-          <div class='flex min-w-0 flex-col gap-5'>
-            <div class='flex flex-wrap items-center justify-between gap-3'>
+            <div class='flex flex-wrap items-center justify-between gap-3 border-line border-b'>
               <Tabs
                 items={TAB_ITEMS}
                 onValueChange={detail.actions.onTab}
                 value={detail.data.tab}
               />
               {detail.data.tab === 'transcript' ? (
-                <div class='flex items-center gap-3'>
+                <div class='flex items-center gap-2 pb-1.5'>
                   {detail.data.exportNotice === null ? null : (
                     <span
                       class={
@@ -123,10 +111,12 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
                     items={modeItems(detail.data.hasCleaned)}
                     onValueChange={detail.actions.onMode}
                     value={detail.data.mode}
+                    variant='segment'
                   />
                 </div>
               ) : null}
             </div>
+
             {detail.status.contentError === null ? null : (
               <p class='text-rec text-sm'>{detail.status.contentError}</p>
             )}
@@ -138,6 +128,28 @@ export const RecordingDetailView = ({ detail }: RecordingDetailViewProps): JSX.E
                 <AskThread ask={detail.ask} placeholder='Ask about this recording…' />
               </div>
             ) : null}
+            {detail.data.tab === 'moments' ? (
+              <Card class='p-4'>
+                <HighlightsPanel detail={detail} />
+              </Card>
+            ) : null}
+            {detail.data.tab === 'details' ? (
+              <div class='flex flex-col gap-4'>
+                <SpeakerChips detail={detail} />
+                <TalkTimeBar detail={detail} />
+                <Card class='flex flex-col gap-6 p-4'>
+                  <PipelinePanel detail={detail} />
+                  <SpeakersPanel detail={detail} />
+                  <FilesPanel detail={detail} />
+                </Card>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div class='shrink-0 border-line border-t bg-canvas px-6 py-3'>
+          <div class='mx-auto w-full max-w-3xl'>
+            <AudioPlayer detail={detail} />
           </div>
         </div>
       </>

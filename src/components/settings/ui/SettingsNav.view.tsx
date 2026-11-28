@@ -13,7 +13,9 @@ export const SettingsNav = ({ items }: SettingsNavProps): JSX.Element => (
         aria-current={item.isActive ? 'page' : undefined}
         class={clsx(
           'focus-ring h-9 rounded-md px-3 text-left font-medium text-sm transition-colors duration-fast',
-          item.isActive ? 'bg-canvas-3 text-ink' : 'text-ink-2 hover:bg-canvas-2 hover:text-ink'
+          item.isActive
+            ? 'bg-accent-soft text-accent'
+            : 'text-ink-2 hover:bg-canvas-2 hover:text-ink'
         )}
         key={item.id}
         onClick={item.onSelect}

@@ -1,4 +1,5 @@
 import { IconFolder } from '@tabler/icons-react';
+import { clsx } from 'clsx';
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
 import { Input } from '../../shared/ui/Input.view';
@@ -13,7 +14,12 @@ interface RecordingRowProps {
 }
 
 export const RecordingRow = ({ row }: RecordingRowProps): JSX.Element => (
-  <div class='flex items-center gap-2 rounded-lg border-line border-b px-3 py-3 transition-colors duration-fast hover:bg-canvas-2'>
+  <div
+    class={clsx(
+      'group flex items-start gap-1 rounded-lg px-3 py-2.5 transition-colors duration-fast',
+      row.isActive ? 'bg-accent-soft' : 'hover:bg-canvas-2'
+    )}
+  >
     {row.isRenaming ? (
       <form class='flex min-w-0 flex-1 items-center gap-2' onSubmit={row.onRenameSubmit}>
         <Input
@@ -30,39 +36,42 @@ export const RecordingRow = ({ row }: RecordingRowProps): JSX.Element => (
       </form>
     ) : (
       <button
-        class='focus-ring flex min-w-0 flex-1 items-center gap-4 rounded-md text-left'
+        aria-current={row.isActive ? 'true' : undefined}
+        class='focus-ring flex min-w-0 flex-1 flex-col gap-1 rounded-md text-left'
         onClick={row.onOpen}
         type='button'
       >
-        <div class='flex w-16 shrink-0 flex-col text-[12px] text-ink-3'>
-          <span>{row.dateLabel}</span>
-          <span>{row.timeLabel}</span>
-        </div>
-        <div class='flex min-w-0 flex-1 flex-col gap-0.5'>
-          <span class='truncate font-medium text-[15px]'>{row.title}</span>
-          {row.meta === '' && row.folderName === null && row.tags.length === 0 ? null : (
-            <span class='flex min-w-0 items-center gap-2 text-[12px] text-ink-3'>
-              {row.folderName === null ? null : (
-                <span class='inline-flex shrink-0 items-center gap-1 text-ink-2'>
-                  <IconFolder aria-hidden='true' size={12} stroke={1.75} />
-                  {row.folderName}
-                </span>
-              )}
-              {row.tags.map((tag) => (
-                <span class='shrink-0 rounded-full bg-canvas-3 px-1.5 text-ink-2' key={tag}>
-                  #{tag}
-                </span>
-              ))}
-              <span class='truncate'>{row.meta}</span>
+        <span class='flex items-center gap-2'>
+          <span class='min-w-0 flex-1 truncate font-medium text-sm'>{row.title}</span>
+          <span class='shrink-0 font-mono text-[12px] text-ink-3 tabular-nums'>
+            {row.durationLabel}
+          </span>
+        </span>
+        <span class='flex min-w-0 items-center gap-2 text-[12px] text-ink-3'>
+          <span class='shrink-0'>
+            {row.dateLabel} · {row.timeLabel}
+          </span>
+          {row.status === 'complete' ? null : <StatusBadge status={row.status} />}
+          {row.folderName === null ? null : (
+            <span class='inline-flex min-w-0 items-center gap-1 truncate text-ink-2'>
+              <IconFolder aria-hidden='true' className='shrink-0' size={12} stroke={1.75} />
+              {row.folderName}
             </span>
           )}
-        </div>
-        <StatusBadge status={row.status} />
-        <span class='w-14 shrink-0 text-right font-mono text-[13px] text-ink-2 tabular-nums'>
-          {row.durationLabel}
         </span>
+        {row.tags.length === 0 ? null : (
+          <span class='flex flex-wrap gap-1 text-[11px]'>
+            {row.tags.map((tag) => (
+              <span class='rounded-full bg-canvas-3 px-1.5 text-ink-2' key={tag}>
+                #{tag}
+              </span>
+            ))}
+          </span>
+        )}
       </button>
     )}
-    <Menu ariaLabel={`Actions for ${row.title}`} items={row.menuItems} />
+    <div class='shrink-0 opacity-0 transition-opacity duration-fast focus-within:opacity-100 group-hover:opacity-100'>
+      <Menu ariaLabel={`Actions for ${row.title}`} items={row.menuItems} />
+    </div>
   </div>
 );

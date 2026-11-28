@@ -1,8 +1,8 @@
 import type { JSX } from 'preact';
-import { PageHeader } from '../../shared/ui/PageHeader.view';
 import type { AskLibraryModel } from '../hooks/useAskLibrary.hook';
+import { AskComposer } from './AskComposer.view';
+import { AskMessages } from './AskMessages.view';
 import { AskScopeDialog } from './AskScopeDialog.view';
-import { AskThread } from './AskThread.view';
 import { AskToolbar } from './AskToolbar.view';
 import { ConversationList } from './ConversationList.view';
 
@@ -11,18 +11,30 @@ interface AskViewProps {
 }
 
 export const AskView = ({ model }: AskViewProps): JSX.Element => (
-  <div class='mx-auto flex w-full max-w-5xl flex-col gap-8 px-8 py-8'>
-    <PageHeader
-      subtitle='Questions are answered from your transcripts and summaries, with moments you can open. Chats are saved on this computer.'
-      title='Ask your library'
-    />
-    <div class='grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)] items-start gap-8'>
+  <div class='flex h-full min-h-0'>
+    <aside class='scroll-pane flex w-[260px] shrink-0 flex-col gap-3 border-line border-r p-3'>
       <ConversationList ask={model.ask} />
-      <div class='flex min-w-0 flex-col gap-5'>
-        <AskToolbar ask={model.ask} picker={model.picker} />
-        <AskThread ask={model.ask} placeholder='Ask about the recordings you selected…' />
+    </aside>
+    <section class='flex min-w-0 flex-1 flex-col'>
+      <header class='flex shrink-0 flex-col gap-1 border-line border-b px-6 py-3'>
+        <h1 class='font-semibold text-[15px] tracking-tight'>Ask your library</h1>
+        <p class='text-[12px] text-ink-3'>
+          Answers come from your transcripts and summaries, with moments you can open. Chats are
+          saved on this computer.
+        </p>
+      </header>
+      <div class='scroll-pane min-h-0 flex-1'>
+        <div class='mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-5'>
+          <AskToolbar ask={model.ask} picker={model.picker} />
+          <AskMessages ask={model.ask} />
+        </div>
       </div>
-    </div>
+      <div class='shrink-0 border-line border-t bg-canvas px-6 py-3'>
+        <div class='mx-auto w-full max-w-3xl'>
+          <AskComposer ask={model.ask} placeholder='Ask about the recordings you selected…' />
+        </div>
+      </div>
+    </section>
     <AskScopeDialog picker={model.picker} />
   </div>
 );

@@ -20,7 +20,7 @@ export const ConversationList = ({ ask }: ConversationListProps): JSX.Element =>
           <li
             class={clsx(
               'group flex items-center gap-1 rounded-md pr-1 hover:bg-canvas-2',
-              conversation.isActive && 'bg-canvas-3'
+              conversation.isActive && 'bg-accent-soft'
             )}
             key={conversation.id}
           >

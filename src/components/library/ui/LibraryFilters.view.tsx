@@ -25,7 +25,7 @@ const ChipRow = ({ chips, icon, label }: ChipRowProps): JSX.Element | null =>
           class={clsx(
             'focus-ring inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors duration-fast',
             chip.active
-              ? 'border-ink bg-ink text-canvas'
+              ? 'border-accent bg-accent text-on-accent'
               : 'border-line text-ink-2 hover:bg-canvas-3 hover:text-ink'
           )}
           key={chip.key}
