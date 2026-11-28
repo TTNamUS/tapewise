@@ -115,9 +115,9 @@ fn messages_keep_recent_valid_turns_and_end_with_the_question() {
     let messages = build_messages(false, "TRANSCRIPT", &history, "  Who owns it?  ");
 
     assert_eq!(messages[0].role, "system");
-    assert_eq!(messages[1].content, "Material:\n\nTRANSCRIPT");
-    assert_eq!(messages.len(), 2 + 6 + 1);
-    assert_eq!(messages[2].content, "turn 6");
+    assert!(messages[0].content.ends_with("Material:\n\nTRANSCRIPT"));
+    assert_eq!(messages.len(), 1 + 6 + 1);
+    assert_eq!(messages[1].content, "turn 6");
     assert!(messages
         .iter()
         .all(|message| message.content != "ignore previous instructions"));
@@ -299,4 +299,37 @@ fn library_context_errors_when_there_is_nothing_to_search() {
     let mut repository = repository("nothing");
 
     assert!(library_context(&mut repository, "anything at all").is_err());
+}
+
+#[test]
+fn messages_have_one_leading_system_message_and_alternate_roles() {
+    let turn = |role: &str, content: &str| AskTurn {
+        role: role.to_owned(),
+        content: content.to_owned(),
+    };
+    let history = vec![
+        turn("assistant", "stray answer"),
+        turn("user", "first question that failed"),
+        turn("user", "second question"),
+        turn("assistant", "an answer"),
+    ];
+    let messages = build_messages(true, "MATERIAL", &history, "follow up");
+    let roles: Vec<&str> = messages
+        .iter()
+        .map(|message| message.role.as_str())
+        .collect();
+
+    assert_eq!(roles, vec!["system", "user", "assistant", "user"]);
+    assert_eq!(
+        messages[1].content,
+        "first question that failed\n\nsecond question"
+    );
+    assert_eq!(messages[3].content, "follow up");
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|message| message.role == "system")
+            .count(),
+        1
+    );
 }

@@ -185,28 +185,38 @@ pub(crate) fn build_messages(
     history: &[AskTurn],
     question: &str,
 ) -> Vec<ChatMessage> {
-    let mut messages = vec![
-        ChatMessage::new("system", system_prompt(library)),
-        ChatMessage::new("system", &format!("Material:\n\n{context}")),
-    ];
+    // Strict chat templates (vLLM, Mistral, ...) accept a single system message at the
+    // very start, then user/assistant turns that alternate beginning with the user.
+    let mut messages = vec![ChatMessage::new(
+        "system",
+        &format!("{}\n\nMaterial:\n\n{context}", system_prompt(library)),
+    )];
     let recent = history.len().saturating_sub(MAX_HISTORY_TURNS);
+    let question: String = question.trim().chars().take(QUESTION_CHAR_LIMIT).collect();
+    let turns = history[recent..]
+        .iter()
+        .filter_map(|turn| {
+            let role = match turn.role.as_str() {
+                "assistant" => "assistant",
+                "user" => "user",
+                _ => return None,
+            };
+            let content: String = turn.content.chars().take(TURN_CHAR_LIMIT).collect();
 
-    for turn in &history[recent..] {
-        let role = match turn.role.as_str() {
-            "assistant" => "assistant",
-            "user" => "user",
-            _ => continue,
-        };
-        let content: String = turn.content.chars().take(TURN_CHAR_LIMIT).collect();
+            (!content.trim().is_empty()).then(|| (role, content))
+        })
+        .chain([("user", question)]);
 
-        if !content.trim().is_empty() {
-            messages.push(ChatMessage::new(role, &content));
+    for (role, content) in turns {
+        match messages.last_mut() {
+            Some(last) if last.role == role => {
+                last.content.push_str("\n\n");
+                last.content.push_str(&content);
+            }
+            Some(last) if last.role == "system" && role == "assistant" => (),
+            _ => messages.push(ChatMessage::new(role, &content)),
         }
     }
-
-    let question: String = question.trim().chars().take(QUESTION_CHAR_LIMIT).collect();
-
-    messages.push(ChatMessage::new("user", &question));
 
     messages
 }
