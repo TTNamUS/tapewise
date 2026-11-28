@@ -203,7 +203,7 @@ pub(crate) fn build_messages(
             };
             let content: String = turn.content.chars().take(TURN_CHAR_LIMIT).collect();
 
-            (!content.trim().is_empty()).then(|| (role, content))
+            (!content.trim().is_empty()).then_some((role, content))
         })
         .chain([("user", question)]);
 
