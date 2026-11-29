@@ -9,7 +9,7 @@ import {
 import type { JSX } from 'preact';
 import { AppLogo } from '../components/shared/ui/AppLogo.view';
 import './landing.css';
-import dashboardScreenshot from '../../screenshots/1.png';
+import dashboardScreenshot from '../../screenshots/library-light.png';
 import type { useLandingVersion } from './hooks/useLandingVersion.hook';
 import {
   artifactItems,
@@ -183,13 +183,13 @@ export const LandingPage = ({ landing }: LandingPageProps): JSX.Element => (
               <span class='h-6 w-2 bg-text-primary' />
             </div>
             <p class='max-w-md text-base text-text-secondary leading-7'>
-              Local-first desktop app for recording, transcribing, diarizing, and summarizing
-              meetings and conversations.
+              Local-first desktop app for recording, transcribing, summarizing, and asking questions
+              about your meetings and conversations.
             </p>
           </div>
         </div>
         <img
-          alt='Tapewise dashboard showing capture and processing pipeline'
+          alt='Tapewise library beside a recording with its transcript and audio player'
           class='w-full bg-bg-page lg:justify-self-end'
           src={dashboardScreenshot}
         />

@@ -8,35 +8,49 @@ export const featureCards = [
   {
     label: 'Capture',
     title: 'Desktop meeting recording',
-    text: 'Record microphone and available system audio. Start capture from the app, tray, hotkey, or overlay.'
+    text: 'Record microphone and available system audio from the app, tray, hotkey, or overlay. Import an existing audio or video file to process it the same way.'
   },
   {
     label: 'Transcribe',
-    title: 'Local transcription by default',
-    text: 'The bundled Python worker uses faster-whisper. Choose small, medium, large-v3, or distil-large-v3.'
+    title: 'Local or cloud transcription',
+    text: 'Install a local faster-whisper runtime on demand, or point Tapewise at any OpenAI-compatible transcription API. Recording alone needs no setup.'
   },
   {
     label: 'Speakers',
     title: 'Speaker labels when useful',
-    text: 'Sortformer runs locally by default. Use one-speaker mode for solo recordings or pyannote for a token-based local setup.'
+    text: 'Sortformer runs locally by default. Use one-speaker mode for solo recordings or pyannote for a token-based local setup. Rename speakers and see talk time.'
   },
   {
-    label: 'Files',
-    title: 'Readable artifacts on disk',
-    text: 'Each recording folder can include WAV audio, Markdown transcripts, JSON segments, speaker data, metadata, summaries, and logs.'
-  },
-  {
-    label: 'Recovery',
-    title: 'Pipeline state you can retry',
-    text: 'SQLite tracks recordings, artifacts, settings, models, and jobs. Retry failed or setup-blocked stages from the app.'
+    label: 'Organize',
+    title: 'Folders, tags and search',
+    text: 'File recordings in folders, tag them, and search every transcript. Results open the recording at the matching moment, and Ctrl/Cmd+K jumps anywhere.'
   },
   {
     label: 'Summary',
-    title: 'Optional summaries',
-    text: 'Summaries stay off until configured. Use Ollama or any OpenAI-compatible provider.'
+    title: 'Summaries from your templates',
+    text: 'Use built-in or custom templates, with a default per folder. Decisions and action items get their own cards; draft a follow-up email or clean up the transcript.'
+  },
+  {
+    label: 'Ask',
+    title: 'Ask your recordings',
+    text: 'Chat with one recording, or with the recordings, folders and tags you pick. Answers stream in with citations that open the exact moment. Chats are saved locally.'
+  },
+  {
+    label: 'Moments',
+    title: 'Highlights and clips',
+    text: 'Mark a moment while recording with a hotkey, or add one later with a note. Export any highlight as an audio clip.'
+  },
+  {
+    label: 'Share',
+    title: 'Bundles and webhooks',
+    text: 'Export a zip with summary, transcript, a web page and optional audio, or send each finished recording to a webhook you configure.'
+  },
+  {
+    label: 'Files',
+    title: 'Readable files you can retry',
+    text: 'Each recording folder holds WAV audio, Markdown transcripts, JSON segments, speaker data, metadata and logs. SQLite tracks the pipeline, and failed stages can be retried.'
   }
 ];
-
 export const workflowSteps = [
   'Start capture from the app, tray, global hotkey, or overlay.',
   'Stop capture. The processing pipeline starts automatically.',

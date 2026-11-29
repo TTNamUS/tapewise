@@ -14,25 +14,31 @@
 
 **Tapewise** is a local-first desktop meeting recorder for people who want their recordings, transcripts, speaker labels, and notes saved as normal files they can inspect and keep.
 
-It records microphone and system audio, transcribes locally, adds optional speaker labels, and writes Markdown plus JSON artifacts beside each recording.
+It records microphone and system audio (or imports an existing file), transcribes it, adds optional speaker labels, and writes Markdown plus JSON artifacts beside each recording. On top of that you can organize recordings in folders and tags, search every transcript, generate summaries from your own templates, mark highlights, share a bundle, and ask questions across the recordings you choose.
 
 > [!WARNING]
 > Tapewise is usable and is being used, but it is still open-source pre-1.0 software without comprehensive multi-platform QA. It has seen ongoing Windows use, lighter macOS use, and Linux currently lacks active QA.
 
 ## Screenshots
 
+The images below show the real interface with sample data.
+
 <p align="center">
-  <img src="screenshots/library-light.png" alt="Library in light theme" width="49%">
-  <img src="screenshots/library-dark-processing.png" alt="Library in dark theme with a recording being processed" width="49%">
+  <img src="screenshots/library-light.png" alt="Library next to a recording with its transcript, highlights and audio player, light theme" width="49%">
+  <img src="screenshots/library-dark-processing.png" alt="The same view in the dark theme, with a recording being processed" width="49%">
 </p>
 
 <p align="center">
-  <img src="screenshots/recording-dark.png" alt="Recording page with player, pipeline and transcript" width="49%">
+  <img src="screenshots/summary-dark.png" alt="Summary with decisions and action items" width="49%">
+  <img src="screenshots/ask-light.png" alt="Ask page with a saved chat and citations that open the exact moment" width="49%">
+</p>
+
+<p align="center">
+  <img src="screenshots/palette-light.png" alt="Command palette searching recordings, transcript lines and commands" width="49%">
   <img src="screenshots/record-bar.png" alt="Floating record bar" width="49%">
 </p>
 
-**Pronunciation:** `AHK-tah VOH-kays`  
-**Name:** `acta` means records or proceedings, and `voces` means voices.
+**Name:** a *tape* is the recording, and *wise* is what you get out of it: transcripts, summaries and answers.
 
 ---
 
@@ -40,6 +46,8 @@ It records microphone and system audio, transcribes locally, adds optional speak
 
 - [Screenshots](#screenshots)
 - [Why Tapewise?](#why-tapewise)
+- [Features](#features)
+- [Keyboard Shortcuts](#keyboard-shortcuts)
 - [Download](#download)
 - [First Run](#first-run)
 - [What You Get](#what-you-get)
@@ -59,8 +67,8 @@ It records microphone and system audio, transcribes locally, adds optional speak
 **🗂️ Your meeting archive stays yours**  
 Recordings are stored under your configured records folder. The files are readable outside the app, easy to back up, and not locked inside a hosted workspace.
 
-**🎙️ Local transcription by default**  
-Transcription runs through the bundled Python worker with `faster-whisper`. You choose and install the supported model from the app.
+**🎙️ You choose how it is transcribed**  
+Recording alone installs nothing. Turn on transcription only when you want it: a local `faster-whisper` runtime installed on demand, or any OpenAI-compatible transcription API.
 
 **📁 Useful files, not mystery blobs**  
 Each recording becomes a folder with WAV audio, Markdown transcripts, JSON segment data, speaker-label data, metadata, and a job log.
@@ -74,12 +82,75 @@ SQLite tracks recordings, settings, artifacts, models, and pipeline jobs. Failed
 | Feature | What it helps with |
 | --- | --- |
 | Recording archive | Keep stable, inspectable meeting folders on disk |
-| Desktop capture | Record microphone and available system audio |
-| Local transcription | Generate transcripts without a required hosted service |
-| Speaker labels | Split transcript text by detected speaker turns |
-| Speaker editing | Rename speakers and regenerate diarized transcripts |
-| Optional summaries | Use an OpenAI-compatible provider only when enabled |
+| Desktop capture and import | Record microphone and system audio, or import an audio or video file |
+| Transcription | Local or cloud, only when you turn it on |
+| Speaker labels | Split transcript text by detected speaker turns and rename speakers |
+| Folders, tags and search | Find a recording, or the exact moment inside one |
+| Summaries | Templates, decisions and action items, follow-up email |
+| Ask | Chat with the recordings, folders and tags you pick, with citations |
+| Highlights and clips | Mark moments and export them as audio clips |
+| Share | Zip bundle and webhook |
 | Pipeline recovery | Retry failed stages from the app |
+
+---
+
+## Features
+
+### Record and import
+
+- Capture the microphone and available system audio. Start from the app, the tray, a global hotkey, or the floating record bar.
+- Import `wav`, `mp3`, `m4a`, `aac`, `mp4`, `mov`, `flac`, `ogg` or `oga` files. They are decoded to 16 kHz mono and go through the same pipeline as a live recording.
+- Recordings made before an engine is configured wait as "Needs setup" and are processed once you pick one.
+
+### Read and edit transcripts
+
+- Speaker-grouped transcript with an audio player docked at the bottom; click a timestamp to play from there.
+- Rename speakers and see talk time per speaker.
+- Optional **Clean up** fixes punctuation and recognition mistakes with your AI provider. The raw transcript is always kept, and you can switch between Speakers, Cleaned and Raw.
+- Export `.txt`, `.md`, `.srt` or a self-contained `.html` page, or copy the transcript.
+
+### Organize and find
+
+- **Folders and tags** with filters in the Library. A folder can have its own default summary template.
+- **Full-text search** across every transcript (SQLite FTS5, accent-insensitive, so Vietnamese works). Picking a result opens the recording at the matching moment.
+- **Command palette** (`Ctrl/Cmd+K`): jump to a recording or a transcript line, or run a command such as Start recording or Go to Ask.
+
+### Summaries
+
+- Built-in templates (for example Sales call, Client discovery, 1:1, Standup, Interview) and your own. View, edit, reset, choose a default, and pick another when you re-run.
+- Templates can use `{{title}}`, `{{date}}`, `{{time}}`, `{{duration}}` and `{{speakers}}`.
+- Decisions and Action items appear as their own cards that you can copy. A follow-up email can be drafted from the summary.
+
+### Ask your recordings
+
+- Ask about one recording from its **Ask** tab, or open the **Ask** page and choose the recordings, folders and tags to chat with.
+- Answers stream in, and citations like `[S2 14:05]` open the right recording at that moment.
+- Chats are saved on your computer (SQLite) and the scope of a chat can be changed at any time.
+- Models with a small context window are handled by retrying with less material. Asking needs an AI provider in **Settings → AI**.
+
+### Highlights and clips
+
+- Mark a moment while recording with a hotkey or the Mark button, or add one later while listening, with an optional note.
+- Export any highlight as a `.wav` clip (10 seconds before to 30 seconds after).
+
+### Share
+
+- **Bundle:** a `.zip` with the summary, the transcript, a web page and, optionally, the audio.
+- **Webhook:** set a URL in **Settings → System** and Tapewise posts the title, summary, transcript, tags and highlights once when a recording finishes processing.
+
+### Reliability
+
+- SQLite tracks recordings, artifacts, models and pipeline jobs. Failed or setup-blocked stages can be retried from the desktop UI.
+
+---
+
+## Keyboard Shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Start or stop recording | `Ctrl/Cmd+Shift+Space` (default, configurable in Settings) |
+| Mark a moment while recording | `Ctrl/Cmd+Shift+H` (only active while recording) |
+| Command palette | `Ctrl/Cmd+K` |
 
 ---
 
@@ -109,7 +180,8 @@ If there is no build for your platform yet, use the [development setup](#develop
 4. When you want transcripts, open **Settings → Transcription** and choose an engine:
    - **Cloud**: any OpenAI-compatible `/audio/transcriptions` API (OpenAI, Groq, ...). No local install.
    - **Local**: press *Install local runtime* to set up Python, faster-whisper and a model on demand.
-5. Optional: **Settings → Speakers** installs speaker labels on demand, and **Settings → AI** configures an OpenAI-compatible chat API (cloud or Ollama) for summaries and titles.
+5. Optional: **Settings → Speakers** installs speaker labels on demand, and **Settings → AI** configures an OpenAI-compatible chat API (cloud or Ollama) for summaries, titles, Ask, transcript clean-up and follow-up emails.
+6. Press `Ctrl/Cmd+K` any time to search recordings and transcripts or to run a command. You can also import an existing audio or video file from the Library.
 
 Recordings made before an engine is configured wait as "Needs setup" and are processed as soon as you pick one. Cloud engines upload audio to the provider you configure; local processing works offline once installed.
 
@@ -148,6 +220,10 @@ meta/
 
 The raw transcript can appear before speaker labels and summaries finish. Later stages update their own files instead of rewriting one combined note.
 
+Existing installs that already use `~/actavoces` keep that folder. The records folder is configurable in Settings.
+
+Not everything is a file. Folders, tags, highlights, saved Ask chats, settings and pipeline state live in the app's SQLite database. Clips and share bundles are written only when you export them.
+
 ---
 
 ## Privacy and Remote Features
@@ -159,15 +235,21 @@ Tapewise keeps recording and primary processing local by default.
 | Capture | Rust + `cpal` | Yes |
 | Transcription | Python worker + `faster-whisper` | Yes |
 | Speaker labels | Rust Sortformer/ONNX or Python `pyannote.audio` | Yes for Sortformer |
-| Summary | OpenAI-compatible provider | Disabled by default; depends on provider settings |
+| Cloud transcription | Any OpenAI-compatible `/audio/transcriptions` API | Off unless you choose Cloud; uploads the audio to your provider |
+| Summary, clean-up, follow-up email | OpenAI-compatible chat API | Disabled by default; depends on provider settings |
+| Ask | OpenAI-compatible chat API | Needs a provider; sends the transcript text it selected for your question |
+| Import, search, folders, highlights | Rust + SQLite | Yes |
+| Webhook | HTTP POST to the URL you set | Off until you add a URL |
 | Storage | SQLite + files on disk | Yes |
 
 Remote or networked behavior is explicit:
 
 - Model downloads need network access.
 - Optional `pyannote.audio` setup needs Hugging Face access and accepted model terms.
-- Optional summaries call the provider you configure. They can stay local with a local OpenAI-compatible endpoint such as Ollama, or use any other OpenAI-compatible API if you choose one.
-- Summary generation can remain disabled without blocking recording, transcription, or speaker labels.
+- Summaries, clean-up, follow-up emails and Ask call the provider you configure. They can stay local with a local OpenAI-compatible endpoint such as Ollama, or use any other OpenAI-compatible API if you choose one.
+- Ask sends your question, recent turns and the transcript excerpts or summaries it picked from the chat's scope. Recordings outside that scope are not included.
+- A webhook, when set, receives the title, summary, transcript, tags and highlights of each finished recording. Settings shows the URL and has a test button.
+- Everything AI-related can stay disabled without blocking recording, transcription, or speaker labels.
 
 ---
 
@@ -175,14 +257,11 @@ Remote or networked behavior is explicit:
 
 ### Transcription
 
-Tapewise uses `faster-whisper` through the Python worker. The app exposes model inventory and installation controls for:
+Pick an engine in **Settings → Transcription**:
 
-- `small`
-- `medium`
-- `large-v3`
-- `distil-large-v3`
-
-Compute mode can be automatic, CPU, CUDA, or Metal. CUDA mode requires the NVIDIA runtime libraries shown in Settings.
+- **Off:** record only. This is the default and installs nothing.
+- **Local:** `faster-whisper` through the Python worker, installed on demand and removable from the app. The app exposes model inventory and installation controls for `small`, `medium`, `large-v3` and `distil-large-v3`. Compute mode can be automatic, CPU, CUDA, or Metal; CUDA mode requires the NVIDIA runtime libraries shown in Settings.
+- **Cloud:** any OpenAI-compatible `/audio/transcriptions` API, with a **Check connection** button. No local install.
 
 ### Speaker Labels
 
@@ -193,16 +272,18 @@ Tapewise currently supports two speaker-label backends:
 
 pyannoteAI cloud API support is not implemented.
 
-### Summaries
+### AI features (summaries, Ask, clean-up)
 
-Summaries are disabled by default. When enabled, they use an OpenAI-compatible provider through `pydantic-ai`. You can point the base URL at a local provider such as Ollama, or at a remote provider if that is what you want.
+Summaries and the other AI features are disabled until you configure a provider. They use an OpenAI-compatible chat API. You can point the base URL at a local provider such as Ollama or vLLM, or at a remote provider if that is what you want.
 
 You can configure:
 
 - Base URL
 - Model
 - API key
-- Summary prompt
+- Summary prompt, plus summary templates (built in or your own)
+
+The same provider serves automatic titles, summaries, transcript clean-up, follow-up emails and Ask. Ask sends a single system message and alternating user and assistant turns, which strict chat templates (vLLM, Mistral) require, and it retries with less material when the server reports that the context is too small.
 
 ---
 
@@ -318,6 +399,8 @@ The renderer is organized by feature under `src/components/`. Feature code follo
 
 Shared renderer state lives in signal stores under `src/stores/`. Tauri calls are wrapped in service modules under `src/services/`.
 
+The shell is a top bar plus an icon rail. The Library is a list pane and the selected recording opens beside it (`src/components/workspace/`); Ask, Activity and Settings are the other pages, and the command palette lives in `src/components/command-palette/`. The visual rules (OKLCH tokens, type, layout) are in `CLAUDE.md`.
+
 ### Desktop Shape
 
 Rust command handlers live under `src-tauri/src/app/commands/`. Non-command logic is kept in domain folders:
@@ -327,6 +410,14 @@ Rust command handlers live under `src-tauri/src/app/commands/`. Non-command logi
 - `worker/`: Python worker bootstrap and JSONL command execution
 - `diarization/`: Sortformer setup and local diarization output
 - `artifacts/`: recording folder paths and generated file paths
+- `cloud/`: OpenAI-compatible transcription, summary and chat clients (including streaming)
+- `ai/`: shared provider configuration and the retry for models with a small context window
+- `ask/`: Ask scope (recordings, folders, tags), context building and saved conversations
+- `search/`: full-text transcript indexing and queries
+- `organization/`, `summary_templates/`: folders and tags, summary templates and placeholders
+- `import/`: audio and video decoding for imported files
+- `highlights/`: highlights and audio clips
+- `share/`, `webhook/`: share bundles and the completion webhook
 
 SQLite setup is additive and defensive. Generated artifact paths should be treated as part of the user-facing contract.
 
@@ -351,6 +442,7 @@ Releases are created with the GitHub Actions release workflow.
 - The root `package.json` version is the release source of truth.
 - Build artifacts are uploaded to GitHub Releases.
 - Tauri updater metadata is generated as part of the release.
+- Updater signing needs repository settings: secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and `TAURI_UPDATER_PUBKEY` (a secret or a variable). Create the key pair with `pnpm tauri signer generate -w ~/.tauri/tapewise.key`. Builds signed with a different key do not auto-update installs of another key.
 
 ---
 
