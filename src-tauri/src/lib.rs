@@ -9,6 +9,7 @@ mod diarization;
 mod domain;
 mod highlights;
 mod import;
+mod legacy_data;
 mod organization;
 mod search;
 mod settings;
@@ -92,10 +93,21 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            let migration = legacy_data::migrate_app_data(app);
+
             if let Ok(app_data_directory) = app.path().app_data_dir() {
                 let log_directory = app_data_directory.join("logs");
                 let _ = diagnostics::initialize(&log_directory);
                 diagnostics::info("app.start", env!("CARGO_PKG_VERSION"));
+
+                match &migration {
+                    Ok(true) => diagnostics::info(
+                        "app.data.migrated",
+                        "Moved data from the previous version",
+                    ),
+                    Ok(false) => (),
+                    Err(error) => diagnostics::error("app.data.migrate.error", error),
+                }
             }
 
             create_recording_overlay(app)?;
@@ -108,6 +120,10 @@ pub fn run() {
                         diagnostics::error("app.initialize.error", &error);
                         let _ = handle.emit("app-error", error);
                     }
+                }
+
+                if let Err(error) = migration {
+                    let _ = handle.emit("app-error", error);
                 }
             });
 
@@ -188,7 +204,7 @@ async fn initialize_app_state(handle: tauri::AppHandle) -> Result<(), String> {
         .path()
         .app_data_dir()
         .map_err(|error| format!("Unable to resolve app data directory: {error}"))?
-        .join("actavoces.sqlite");
+        .join("tapewise.sqlite");
     let (repository, settings) =
         tauri::async_runtime::spawn_blocking(move || initialize_repository(database_path))
             .await

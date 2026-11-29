@@ -18,7 +18,7 @@ vi.mock('../services/desktop/app.service', () => ({
 
 const baseSettings: AppSettings = {
   outputDirectory: '/tmp/tapewise/records',
-  databasePath: '/tmp/tapewise/actavoces.sqlite',
+  databasePath: '/tmp/tapewise/tapewise.sqlite',
   hotkey: 'CommandOrControl+Shift+Space',
   overlayPosition: 'topLeft',
   overlayDisplayMode: 'full',

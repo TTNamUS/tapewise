@@ -1538,7 +1538,7 @@ fn test_database_path(name: &str) -> std::path::PathBuf {
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).unwrap();
 
-    directory.join("actavoces.sqlite")
+    directory.join("tapewise.sqlite")
 }
 
 fn test_artifact_path(name: &str) -> std::path::PathBuf {

@@ -16,7 +16,7 @@ pub(crate) fn initialize(log_directory: &Path) -> Result<PathBuf, String> {
     fs::create_dir_all(log_directory)
         .map_err(|error| format!("Unable to create diagnostics log directory: {error}"))?;
 
-    let path = log_directory.join("actavoces-diagnostics.jsonl");
+    let path = log_directory.join("tapewise-diagnostics.jsonl");
     let file = OpenOptions::new()
         .create(true)
         .append(true)

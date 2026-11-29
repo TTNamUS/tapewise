@@ -44,7 +44,7 @@ pub(crate) fn worker_bootstrap_is_ready(paths: &WorkerRuntimePaths, source_hash:
 pub(crate) fn read_worker_bootstrap_manifest(
     paths: &WorkerRuntimePaths,
 ) -> Option<WorkerBootstrapManifest> {
-    let manifest_path = paths.worker_directory.join("actavoces-worker-runtime.json");
+    let manifest_path = paths.worker_directory.join("tapewise-worker-runtime.json");
     let content = fs::read_to_string(manifest_path).ok()?;
 
     serde_json::from_str(&content).ok()
@@ -68,7 +68,7 @@ pub(crate) fn write_worker_bootstrap_manifest(
         .map_err(|error| format!("Unable to serialize worker manifest: {error}"))?;
 
     fs::write(
-        paths.worker_directory.join("actavoces-worker-runtime.json"),
+        paths.worker_directory.join("tapewise-worker-runtime.json"),
         content,
     )
     .map_err(|error| format!("Unable to write worker manifest: {error}"))
