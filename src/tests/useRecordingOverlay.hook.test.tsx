@@ -17,8 +17,8 @@ vi.mock('../services/desktop/app.service', () => ({
 }));
 
 const baseSettings: AppSettings = {
-  outputDirectory: '/tmp/actavoces/records',
-  databasePath: '/tmp/actavoces/actavoces.sqlite',
+  outputDirectory: '/tmp/tapewise/records',
+  databasePath: '/tmp/tapewise/tapewise.sqlite',
   hotkey: 'CommandOrControl+Shift+Space',
   overlayPosition: 'topLeft',
   overlayDisplayMode: 'full',
@@ -36,7 +36,7 @@ const baseSettings: AppSettings = {
   transcriptionLanguage: 'auto',
   transcriptionContext: '',
   computeType: 'auto',
-  modelStorageDirectory: '/tmp/actavoces/models',
+  modelStorageDirectory: '/tmp/tapewise/models',
   diarizationBackend: 'sortformer',
   speakerCountMode: 'automatic',
   exactSpeakers: null,
@@ -50,7 +50,13 @@ const baseSettings: AppSettings = {
   summaryEnabled: false,
   providerBaseUrl: 'https://api.openai.com/v1',
   providerModel: '',
-  summaryPrompt: 'Summary'
+  summaryPrompt: 'Summary',
+  transcriptionEngine: 'local',
+  transcriptionCloudBaseUrl: 'https://api.openai.com/v1',
+  transcriptionCloudModel: 'whisper-1',
+  transcriptionCloudApiKeyConfigured: false,
+  speakersEnabled: true,
+  sortformerReady: false
 };
 
 const makeSnapshot = (settings: Partial<AppSettings> = {}, overlayVisible = true): AppSnapshot => ({

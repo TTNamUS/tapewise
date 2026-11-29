@@ -39,7 +39,7 @@ fn single_speaker_turn_covers_transcript_segments() {
 
 #[test]
 fn local_diarization_writes_speaker_labeled_artifacts() {
-    let artifact_path = std::env::temp_dir().join("actavoces-speaker-labeled-local-diarization");
+    let artifact_path = std::env::temp_dir().join("tapewise-speaker-labeled-local-diarization");
     let _ = std::fs::remove_dir_all(&artifact_path);
 
     run_single_speaker_diarization(
@@ -123,7 +123,7 @@ fn smoothing_preserves_legitimate_short_backchannel() {
 
 #[test]
 fn sortformer_output_writes_smoothed_turns_and_raw_metadata() {
-    let artifact_path = std::env::temp_dir().join("actavoces-smoothed-local-diarization");
+    let artifact_path = std::env::temp_dir().join("tapewise-smoothed-local-diarization");
     let _ = std::fs::remove_dir_all(&artifact_path);
     std::fs::create_dir_all(meta_directory(&artifact_path)).unwrap();
     let raw_turns = vec![

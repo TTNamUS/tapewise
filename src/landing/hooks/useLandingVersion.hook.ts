@@ -1,7 +1,7 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 
-const GITHUB_API_URL = 'https://api.github.com/repos/EzyGang/actavoces/releases/latest';
+const GITHUB_API_URL = 'https://api.github.com/repos/TTNamUS/tapewise/releases/latest';
 
 export const useLandingVersion = () => {
   const version = useSignal<string | null>(null);

@@ -3,7 +3,9 @@ import { listen } from '@tauri-apps/api/event';
 import { useEffect } from 'preact/hooks';
 import { getAppSnapshot, stopRecording } from '../../../services/desktop/app.service';
 import { appErrorSignal } from '../../../stores/app.store';
-import type { AppSettings, AppSnapshot } from '../../../types/desktop';
+import type { AppSettings, AppSnapshot, HighlightAdded } from '../../../types/desktop';
+import { formatClock } from '../../../utils/format';
+import { useElapsedSeconds } from '../../shared/hooks/useElapsedSeconds.hook';
 
 interface RecordingOverlaySyncPayload {
   visible: boolean;
@@ -17,6 +19,9 @@ export const useRecordingOverlay = () => {
   const stopping = useSignal(false);
   const displayMode = useSignal<AppSettings['overlayDisplayMode']>('full');
   const overlaySyncReceived = useSignal(false);
+  const startedAt = useSignal<string | null>(null);
+  const markedLabel = useSignal<string | null>(null);
+  const elapsed = useElapsedSeconds(startedAt.value);
 
   const handleStopRecording = async () => {
     stopping.value = true;
@@ -37,6 +42,8 @@ export const useRecordingOverlay = () => {
 
     void getAppSnapshot()
       .then((snapshot) => {
+        startedAt.value = snapshot.activeRecording?.startedAt ?? null;
+
         if (!overlaySyncReceived.value) {
           displayMode.value = effectiveDisplayMode(snapshot);
         }
@@ -44,6 +51,7 @@ export const useRecordingOverlay = () => {
       .catch(() => undefined);
 
     const snapshotListener = listen<AppSnapshot>('app-snapshot-updated', (event) => {
+      startedAt.value = event.payload.activeRecording?.startedAt ?? null;
       displayMode.value = effectiveDisplayMode(event.payload);
     });
     const overlaySyncListener = listen<RecordingOverlaySyncPayload>(
@@ -58,13 +66,28 @@ export const useRecordingOverlay = () => {
       }
     );
 
+    let flashTimer = 0;
+    const highlightListener = listen<HighlightAdded>('highlight-added', (event) => {
+      markedLabel.value = `Marked ${formatClock(event.payload.seconds)}`;
+      window.clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => {
+        markedLabel.value = null;
+      }, 2500);
+    });
+
     return () => {
+      window.clearTimeout(flashTimer);
+      void highlightListener.then((unlisten) => unlisten());
       void snapshotListener.then((unlisten) => unlisten());
       void overlaySyncListener.then((unlisten) => unlisten());
     };
   }, []);
 
   return {
+    data: {
+      elapsedLabel: formatClock(elapsed),
+      markedLabel: markedLabel.value
+    },
     status: {
       displayMode,
       stopping

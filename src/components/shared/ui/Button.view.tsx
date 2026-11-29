@@ -2,29 +2,54 @@ import { Button as BaseButton } from '@base-ui/react/button';
 import { clsx } from 'clsx';
 import type { ComponentChildren, JSX, MouseEventHandler } from 'preact';
 
+export type ButtonVariant =
+  | 'primary'
+  | 'rec'
+  | 'soft'
+  | 'ghost'
+  | 'outline'
+  | 'danger'
+  | 'secondary';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon' | 'iconSm';
+
 interface ButtonProps {
   children: ComponentChildren;
   'aria-label'?: string;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   title?: string;
   type?: 'button' | 'submit';
   class?: string;
 }
 
-const VARIANT_CLASS: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'bg-text-primary text-bg-page hover:opacity-90',
-  secondary:
-    'border border-border-base bg-transparent text-text-primary hover:border-text-muted hover:bg-bg-hover',
-  ghost: 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
+const OUTLINE = 'border border-line-2 bg-canvas text-ink hover:bg-canvas-2';
+
+const VARIANT_CLASS: Record<ButtonVariant, string> = {
+  primary: 'bg-accent text-on-accent shadow-card hover:bg-accent-2',
+  rec: 'bg-rec text-on-rec shadow-card hover:bg-rec-2',
+  soft: 'bg-canvas-3 text-ink hover:bg-line',
+  ghost: 'text-ink-2 hover:bg-canvas-3 hover:text-ink',
+  outline: OUTLINE,
+  secondary: OUTLINE,
+  danger: 'border border-line-2 bg-canvas text-rec hover:bg-rec-soft'
+};
+
+const SIZE_CLASS: Record<ButtonSize, string> = {
+  sm: 'h-8 gap-1.5 px-3 text-[13px]',
+  md: 'h-9 gap-2 px-4 text-sm',
+  lg: 'h-11 gap-2 px-5 text-sm',
+  icon: 'h-9 w-9',
+  iconSm: 'h-7 w-7'
 };
 
 export const Button = ({
   children,
   'aria-label': ariaLabel,
   disabled = false,
-  variant = 'secondary',
+  variant = 'outline',
+  size = 'md',
   onClick,
   title,
   type = 'button',
@@ -33,8 +58,9 @@ export const Button = ({
   <BaseButton
     aria-label={ariaLabel}
     className={clsx(
-      'inline-flex h-11 items-center justify-center gap-2 px-4 font-semibold text-xs uppercase tracking-wider transition duration-fast focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40',
+      'focus-ring inline-flex shrink-0 items-center justify-center rounded-md font-medium transition duration-fast active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40',
       VARIANT_CLASS[variant],
+      SIZE_CLASS[size],
       classProp
     )}
     disabled={disabled}

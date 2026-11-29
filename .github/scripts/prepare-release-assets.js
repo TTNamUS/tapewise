@@ -77,11 +77,11 @@ const uploadAssetName = (filePath) => {
 
   if (
     target &&
-    (basename === 'ActaVoces.app.tar.gz' || basename === 'ActaVoces.app.tar.gz.sig')
+    (basename === 'Tapewise.app.tar.gz' || basename === 'Tapewise.app.tar.gz.sig')
   ) {
     const suffix = basename.endsWith('.sig') ? '.sig' : '';
 
-    return `ActaVoces_${version}_${target.assetSuffix}.app.tar.gz${suffix}`;
+    return `Tapewise_${version}_${target.assetSuffix}.app.tar.gz${suffix}`;
   }
 
   return basename;
@@ -101,33 +101,33 @@ const downloadAliasName = (filePath) => {
 
   if (target.target === 'x86_64-pc-windows-msvc') {
     if (unsignedName.endsWith('-setup.exe')) {
-      return `ActaVoces-windows-x64-setup.exe${signatureSuffix}`;
+      return `Tapewise-windows-x64-setup.exe${signatureSuffix}`;
     }
 
     if (unsignedName.endsWith('.msi')) {
-      return `ActaVoces-windows-x64.msi${signatureSuffix}`;
+      return `Tapewise-windows-x64.msi${signatureSuffix}`;
     }
   }
 
   if (target.target === 'aarch64-apple-darwin' && unsignedName.endsWith('.dmg')) {
-    return `ActaVoces-macos-aarch64.dmg${signatureSuffix}`;
+    return `Tapewise-macos-aarch64.dmg${signatureSuffix}`;
   }
 
   if (target.target === 'x86_64-apple-darwin' && unsignedName.endsWith('.dmg')) {
-    return `ActaVoces-macos-x64.dmg${signatureSuffix}`;
+    return `Tapewise-macos-x64.dmg${signatureSuffix}`;
   }
 
   if (target.target === 'x86_64-unknown-linux-gnu') {
     if (unsignedName.endsWith('.AppImage')) {
-      return `ActaVoces-linux-x64.AppImage${signatureSuffix}`;
+      return `Tapewise-linux-x64.AppImage${signatureSuffix}`;
     }
 
     if (unsignedName.endsWith('.deb')) {
-      return `ActaVoces-linux-x64.deb${signatureSuffix}`;
+      return `Tapewise-linux-x64.deb${signatureSuffix}`;
     }
 
     if (unsignedName.endsWith('.rpm')) {
-      return `ActaVoces-linux-x64.rpm${signatureSuffix}`;
+      return `Tapewise-linux-x64.rpm${signatureSuffix}`;
     }
   }
 

@@ -1,12 +1,12 @@
 use tauri::Emitter;
 
-use crate::domain::types::{ActavocesState, WorkerSetupProgress, WorkerSetupStatus};
+use crate::domain::types::{TapewiseState, WorkerSetupProgress, WorkerSetupStatus};
 use crate::worker::command::run_worker_command_with_paths;
 use crate::worker::events::extract_runtime_capabilities;
 use crate::worker::paths::WorkerRuntimePaths;
 
 pub(crate) fn refresh_runtime_capabilities_with_paths(
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
     paths: &WorkerRuntimePaths,
 ) -> Result<(), String> {
     let events =
@@ -21,7 +21,7 @@ pub(crate) fn refresh_runtime_capabilities_with_paths(
 
 pub(crate) fn emit_worker_setup_progress(
     app: &tauri::AppHandle,
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
     status: WorkerSetupStatus,
     step: &str,
     error: Option<String>,
@@ -38,7 +38,7 @@ pub(crate) fn emit_worker_setup_progress(
 }
 
 pub(crate) fn persist_worker_setup_progress(
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
     progress: &WorkerSetupProgress,
 ) -> Result<(), String> {
     let mut repository = state.repository()?;

@@ -60,7 +60,7 @@ pub(crate) fn civil_from_days(days: i64) -> (i32, u32, u32) {
 
 pub(crate) fn default_records_root() -> String {
     home_directory()
-        .join("actavoces")
+        .join("tapewise")
         .join("records")
         .display()
         .to_string()
@@ -68,12 +68,11 @@ pub(crate) fn default_records_root() -> String {
 
 pub(crate) fn default_model_storage_root() -> String {
     home_directory()
-        .join("actavoces")
+        .join("tapewise")
         .join("models")
         .display()
         .to_string()
 }
-
 pub(crate) fn ensure_configured_storage_directories(
     output_directory: &str,
     model_storage_directory: &str,

@@ -1,17 +1,17 @@
 {
-  "name": "actavoces",
+  "name": "tapewise",
   "version": "0.1.8",
   "description": "Local-first meeting recorder and transcript workspace.",
   "license": "AGPL-3.0-or-later",
   "author": "galtozzy <galtozzy+git@gmail.com>",
   "type": "module",
-  "homepage": "https://github.com/Galtozzy/actavoces",
+  "homepage": "https://github.com/TTNamUS/tapewise",
   "repository": {
     "type": "git",
-    "url": "https://github.com/EzyGang/actavoces.git"
+    "url": "https://github.com/TTNamUS/tapewise.git"
   },
   "bugs": {
-    "url": "https://github.com/EzyGang/actavoces/issues"
+    "url": "https://github.com/TTNamUS/tapewise/issues"
   },
   "keywords": [
     "meetings",
@@ -54,6 +54,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@preact/signals": "^2.9.1",
     "@tabler/icons-react": "^3.44.0",
     "@tailwindcss/vite": "^4.3.0",

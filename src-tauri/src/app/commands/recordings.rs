@@ -12,6 +12,7 @@ use crate::domain::types::*;
 use crate::storage::repository::{AppRepository, NewRecording};
 use crate::utils::{lock_error, unix_timestamp};
 
+use super::highlights::sync_highlight_hotkey;
 use super::overlay::sync_recording_overlay;
 use super::pipeline::{emit_snapshot_update, spawn_pipeline_processing};
 use super::speaker_labels::rewrite_speaker_label;
@@ -21,7 +22,7 @@ use super::tray::sync_tray_recording_icon;
 pub async fn start_recording(app: tauri::AppHandle) -> Result<AppSnapshot, String> {
     let app_for_start = app.clone();
     let snapshot = tauri::async_runtime::spawn_blocking(move || -> Result<AppSnapshot, String> {
-        let state = app_for_start.state::<ActavocesState>();
+        let state = app_for_start.state::<TapewiseState>();
         let mut repository = state.repository()?;
         let mut capture_backend = state.capture_backend.lock().map_err(lock_error)?;
 
@@ -38,6 +39,7 @@ pub async fn start_recording(app: tauri::AppHandle) -> Result<AppSnapshot, Strin
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, true);
+    sync_highlight_hotkey(&app, true);
     emit_snapshot_update(&app, &snapshot);
 
     Ok(snapshot)
@@ -47,7 +49,7 @@ pub async fn start_recording(app: tauri::AppHandle) -> Result<AppSnapshot, Strin
 pub async fn stop_recording(app: tauri::AppHandle) -> Result<AppSnapshot, String> {
     let app_for_stop = app.clone();
     let snapshot = tauri::async_runtime::spawn_blocking(move || -> Result<AppSnapshot, String> {
-        let state = app_for_stop.state::<ActavocesState>();
+        let state = app_for_stop.state::<TapewiseState>();
         let mut repository = state.repository()?;
         let mut capture_backend = state.capture_backend.lock().map_err(lock_error)?;
 
@@ -64,6 +66,7 @@ pub async fn stop_recording(app: tauri::AppHandle) -> Result<AppSnapshot, String
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, false);
+    sync_highlight_hotkey(&app, false);
     emit_snapshot_update(&app, &snapshot);
     spawn_pipeline_processing(app);
 
@@ -73,7 +76,7 @@ pub async fn stop_recording(app: tauri::AppHandle) -> Result<AppSnapshot, String
 #[tauri::command]
 pub fn delete_recording(
     input: RecordingDeleteInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -98,7 +101,7 @@ pub fn open_local_path(input: OpenPathInput) -> Result<(), String> {
 pub fn retry_recording_jobs(
     app: tauri::AppHandle,
     input: RecordingRetryInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -124,7 +127,7 @@ pub fn retry_recording_jobs(
 pub fn rerun_summary_job(
     app: tauri::AppHandle,
     input: RecordingRetryInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
 
@@ -144,7 +147,7 @@ pub fn rerun_summary_job(
 pub fn rename_recording_title(
     app: tauri::AppHandle,
     input: RecordingRenameInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let title = input.title.trim();
 
@@ -192,7 +195,7 @@ pub(crate) fn rename_recording_outputs(
 #[tauri::command]
 pub fn rename_speaker_label(
     input: SpeakerRenameInput,
-    state: tauri::State<'_, ActavocesState>,
+    state: tauri::State<'_, TapewiseState>,
 ) -> Result<AppSnapshot, String> {
     let mut repository = state.repository()?;
     let recording = repository
@@ -304,7 +307,7 @@ pub async fn toggle_recording_lifecycle_background(
 ) -> Result<AppSnapshot, String> {
     let app_for_toggle = app.clone();
     let snapshot = tauri::async_runtime::spawn_blocking(move || -> Result<AppSnapshot, String> {
-        let state = app_for_toggle.state::<ActavocesState>();
+        let state = app_for_toggle.state::<TapewiseState>();
         let mut repository = state.repository()?;
         let mut capture_backend = state.capture_backend.lock().map_err(lock_error)?;
 
@@ -329,6 +332,7 @@ pub async fn toggle_recording_lifecycle_background(
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, snapshot.active_recording.is_some());
+    sync_highlight_hotkey(&app, snapshot.active_recording.is_some());
     emit_snapshot_update(&app, &snapshot);
     if snapshot.active_recording.is_none() {
         spawn_pipeline_processing(app);

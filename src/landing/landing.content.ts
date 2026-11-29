@@ -1,42 +1,56 @@
-export const repositoryUrl = 'https://github.com/EzyGang/actavoces';
-export const releasesUrl = 'https://github.com/EzyGang/actavoces/releases';
-export const issuesUrl = 'https://github.com/EzyGang/actavoces/issues';
-export const feedbackUrl = 'https://insigh.to/b/actavoces';
+export const repositoryUrl = 'https://github.com/TTNamUS/tapewise';
+export const releasesUrl = 'https://github.com/TTNamUS/tapewise/releases';
+export const issuesUrl = 'https://github.com/TTNamUS/tapewise/issues';
+export const feedbackUrl = 'https://github.com/TTNamUS/tapewise/issues';
 export const creatorUrl = 'https://x.com/galtozzy';
 
 export const featureCards = [
   {
     label: 'Capture',
     title: 'Desktop meeting recording',
-    text: 'Record microphone and available system audio. Start capture from the app, tray, hotkey, or overlay.'
+    text: 'Record microphone and available system audio from the app, tray, hotkey, or overlay. Import an existing audio or video file to process it the same way.'
   },
   {
     label: 'Transcribe',
-    title: 'Local transcription by default',
-    text: 'The bundled Python worker uses faster-whisper. Choose small, medium, large-v3, or distil-large-v3.'
+    title: 'Local or cloud transcription',
+    text: 'Install a local faster-whisper runtime on demand, or point Tapewise at any OpenAI-compatible transcription API. Recording alone needs no setup.'
   },
   {
     label: 'Speakers',
     title: 'Speaker labels when useful',
-    text: 'Sortformer runs locally by default. Use one-speaker mode for solo recordings or pyannote for a token-based local setup.'
+    text: 'Sortformer runs locally by default. Use one-speaker mode for solo recordings or pyannote for a token-based local setup. Rename speakers and see talk time.'
   },
   {
-    label: 'Files',
-    title: 'Readable artifacts on disk',
-    text: 'Each recording folder can include WAV audio, Markdown transcripts, JSON segments, speaker data, metadata, summaries, and logs.'
-  },
-  {
-    label: 'Recovery',
-    title: 'Pipeline state you can retry',
-    text: 'SQLite tracks recordings, artifacts, settings, models, and jobs. Retry failed or setup-blocked stages from the app.'
+    label: 'Organize',
+    title: 'Folders, tags and search',
+    text: 'File recordings in folders, tag them, and search every transcript. Results open the recording at the matching moment, and Ctrl/Cmd+K jumps anywhere.'
   },
   {
     label: 'Summary',
-    title: 'Optional summaries',
-    text: 'Summaries stay off until configured. Use Ollama or any OpenAI-compatible provider.'
+    title: 'Summaries from your templates',
+    text: 'Use built-in or custom templates, with a default per folder. Decisions and action items get their own cards; draft a follow-up email or clean up the transcript.'
+  },
+  {
+    label: 'Ask',
+    title: 'Ask your recordings',
+    text: 'Chat with one recording, or with the recordings, folders and tags you pick. Answers stream in with citations that open the exact moment. Chats are saved locally.'
+  },
+  {
+    label: 'Moments',
+    title: 'Highlights and clips',
+    text: 'Mark a moment while recording with a hotkey, or add one later with a note. Export any highlight as an audio clip.'
+  },
+  {
+    label: 'Share',
+    title: 'Bundles and webhooks',
+    text: 'Export a zip with summary, transcript, a web page and optional audio, or send each finished recording to a webhook you configure.'
+  },
+  {
+    label: 'Files',
+    title: 'Readable files you can retry',
+    text: 'Each recording folder holds WAV audio, Markdown transcripts, JSON segments, speaker data, metadata and logs. SQLite tracks the pipeline, and failed stages can be retried.'
   }
 ];
-
 export const workflowSteps = [
   'Start capture from the app, tray, global hotkey, or overlay.',
   'Stop capture. The processing pipeline starts automatically.',
@@ -62,11 +76,11 @@ export const downloadRows = [
     links: [
       {
         label: 'Setup EXE',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-windows-x64-setup.exe'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-windows-x64-setup.exe'
       },
       {
         label: 'MSI',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-windows-x64.msi'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-windows-x64.msi'
       }
     ]
   },
@@ -75,7 +89,7 @@ export const downloadRows = [
     links: [
       {
         label: 'DMG',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-macos-aarch64.dmg'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-macos-aarch64.dmg'
       }
     ]
   },
@@ -84,7 +98,7 @@ export const downloadRows = [
     links: [
       {
         label: 'DMG',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-macos-x64.dmg'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-macos-x64.dmg'
       }
     ]
   },
@@ -93,15 +107,15 @@ export const downloadRows = [
     links: [
       {
         label: 'AppImage',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.AppImage'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.AppImage'
       },
       {
         label: 'DEB',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.deb'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.deb'
       },
       {
         label: 'RPM',
-        href: 'https://github.com/EzyGang/actavoces/releases/latest/download/ActaVoces-linux-x64.rpm'
+        href: 'https://github.com/TTNamUS/tapewise/releases/latest/download/Tapewise-linux-x64.rpm'
       }
     ]
   }
@@ -109,7 +123,7 @@ export const downloadRows = [
 
 export const faqItems = [
   {
-    question: 'Is ActaVoces fully local?',
+    question: 'Is Tapewise fully local?',
     answer:
       'Recording, storage, transcription, and Sortformer speaker labels are local by default. Model downloads and optional summaries can use network. Summaries can also use local Ollama endpoints or any OpenAI-compatible API.'
   },

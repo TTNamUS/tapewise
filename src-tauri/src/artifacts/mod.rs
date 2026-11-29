@@ -1,3 +1,4 @@
+mod content;
 #[cfg(test)]
 mod tests;
 
@@ -7,6 +8,7 @@ use std::path::{Path, PathBuf};
 use crate::domain::types::*;
 use crate::utils::civil_datetime;
 
+pub(crate) use content::read_recording_content;
 #[cfg(test)]
 pub(crate) use tests::write_test_wav_file;
 
@@ -193,6 +195,10 @@ pub(crate) fn raw_segments_path(artifact_directory: &Path) -> PathBuf {
     meta_directory(artifact_directory).join("raw-segments.json")
 }
 
+pub(crate) fn cleaned_transcript_path(artifact_directory: &Path) -> PathBuf {
+    meta_directory(artifact_directory).join("cleaned-transcript.json")
+}
+
 pub(crate) fn raw_words_path(artifact_directory: &Path) -> PathBuf {
     meta_directory(artifact_directory).join("raw-words.json")
 }
@@ -271,7 +277,7 @@ fn title_slug(value: &str) -> String {
     }
 }
 
-fn available_directory(directory: &Path) -> PathBuf {
+pub(crate) fn available_directory(directory: &Path) -> PathBuf {
     if !directory.exists() {
         return directory.to_path_buf();
     }

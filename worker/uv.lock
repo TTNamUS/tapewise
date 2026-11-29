@@ -11,7 +11,7 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "actavoces-worker"
+name = "tapewise-worker"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

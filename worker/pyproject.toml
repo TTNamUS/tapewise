@@ -1,7 +1,7 @@
 [project]
-name = "actavoces-worker"
+name = "tapewise-worker"
 version = "0.1.0"
-description = "Local processing worker for ActaVoces transcription, diarization, and summaries."
+description = "Local processing worker for Tapewise transcription, diarization, and summaries."
 requires-python = ">=3.14"
 license = "AGPL-3.0-or-later"
 authors = [

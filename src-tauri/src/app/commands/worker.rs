@@ -9,7 +9,7 @@ use super::pipeline::spawn_pipeline_processing;
 #[tauri::command]
 pub async fn bootstrap_worker_runtime(app: tauri::AppHandle) -> Result<AppSnapshot, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ActavocesState>();
+        let state = app.state::<TapewiseState>();
 
         match bootstrap_worker(&app, &state) {
             Ok(()) => {
@@ -41,7 +41,7 @@ pub async fn bootstrap_worker_runtime(app: tauri::AppHandle) -> Result<AppSnapsh
 }
 
 #[tauri::command]
-pub fn get_worker_status(state: tauri::State<'_, ActavocesState>) -> Result<WorkerStatus, String> {
+pub fn get_worker_status(state: tauri::State<'_, TapewiseState>) -> Result<WorkerStatus, String> {
     state
         .worker_runtime
         .lock()
@@ -50,7 +50,7 @@ pub fn get_worker_status(state: tauri::State<'_, ActavocesState>) -> Result<Work
 }
 
 #[tauri::command]
-pub fn start_worker(state: tauri::State<'_, ActavocesState>) -> Result<WorkerStatus, String> {
+pub fn start_worker(state: tauri::State<'_, TapewiseState>) -> Result<WorkerStatus, String> {
     let status = {
         let mut runtime = state.worker_runtime.lock().map_err(lock_error)?;
 
@@ -64,7 +64,7 @@ pub fn start_worker(state: tauri::State<'_, ActavocesState>) -> Result<WorkerSta
 }
 
 #[tauri::command]
-pub fn stop_worker(state: tauri::State<'_, ActavocesState>) -> Result<WorkerStatus, String> {
+pub fn stop_worker(state: tauri::State<'_, TapewiseState>) -> Result<WorkerStatus, String> {
     let status = {
         let mut runtime = state.worker_runtime.lock().map_err(lock_error)?;
 
@@ -79,9 +79,7 @@ pub fn stop_worker(state: tauri::State<'_, ActavocesState>) -> Result<WorkerStat
 }
 
 #[tauri::command]
-pub fn check_worker_health(
-    state: tauri::State<'_, ActavocesState>,
-) -> Result<WorkerStatus, String> {
+pub fn check_worker_health(state: tauri::State<'_, TapewiseState>) -> Result<WorkerStatus, String> {
     let status = {
         let mut runtime = state.worker_runtime.lock().map_err(lock_error)?;
 
@@ -111,7 +109,7 @@ pub fn check_worker_health(
 }
 
 pub fn persist_worker_status(
-    state: &tauri::State<'_, ActavocesState>,
+    state: &tauri::State<'_, TapewiseState>,
     worker_status: &WorkerStatus,
 ) -> Result<(), String> {
     let mut repository = state.repository()?;

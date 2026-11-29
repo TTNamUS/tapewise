@@ -1,12 +1,11 @@
 [package]
-name = "actavoces"
+name = "tapewise"
 version = "0.1.0"
 description = "Local-first meeting recorder and transcript workspace."
 authors = ["galtozzy <galtozzy+git@gmail.com>"]
 edition = "2021"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/Galtozzy/actavoces"
-homepage = "https://github.com/Galtozzy/actavoces"
+repository = "https://github.com/TTNamUS/tapewise"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -14,14 +13,14 @@ homepage = "https://github.com/Galtozzy/actavoces"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "actavoces_lib"
+name = "tapewise_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon"] }
+tauri = { version = "2", features = ["tray-icon", "protocol-asset"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -34,12 +33,13 @@ cpal = "0.18.1"
 hound = "3.5.1"
 ort = { version = "2.0.0-rc.12", default-features = false, features = ["load-dynamic", "std", "api-24"] }
 parakeet-rs = { version = "0.3.2", default-features = false, features = ["load-dynamic", "sortformer"] }
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "json", "multipart"] }
 tauri-plugin-updater = "2.10.1"
 tauri-plugin-process = "2.3.1"
 flate2 = "1.1.5"
 tar = "0.4.44"
 zip = { version = "4.6.1", default-features = false, features = ["deflate"] }
+symphonia = { version = "0.5", default-features = false, features = ["aac", "alac", "flac", "isomp4", "mp3", "ogg", "pcm", "vorbis", "wav"] }
 
 
 [target.'cfg(windows)'.dependencies]

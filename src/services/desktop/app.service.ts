@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   AppSettingsUpdate,
   AppSnapshot,
+  ConnectionCheckInput,
+  ConnectionCheckResult,
   DiagnosticLogInput,
   WorkerStatus
 } from '../../types/desktop';
@@ -21,7 +23,12 @@ export const setupDiarizationRuntime = (huggingFaceToken: string) =>
     input: { huggingFaceToken }
   });
 
-export const skipDiarizationSetup = () => invoke<AppSnapshot>('skip_diarization_setup');
+export const setupSpeakerLabels = () => invoke<AppSnapshot>('setup_speaker_labels');
+export const uninstallLocalRuntime = () => invoke<AppSnapshot>('uninstall_local_runtime');
+export const uninstallSpeakerLabels = () => invoke<AppSnapshot>('uninstall_speaker_labels');
+
+export const clearTranscriptionCloudApiKey = () =>
+  invoke<AppSnapshot>('clear_transcription_cloud_api_key');
 
 export const startRecording = () => invoke<AppSnapshot>('start_recording');
 
@@ -79,3 +86,9 @@ export const checkWorkerHealth = () => invoke<WorkerStatus>('check_worker_health
 
 export const writeDiagnosticLog = (input: DiagnosticLogInput) =>
   invoke<void>('write_diagnostic_log', { input });
+
+export const checkCloudConnection = (input: ConnectionCheckInput) =>
+  invoke<ConnectionCheckResult>('check_cloud_connection', { input });
+
+export const rerunSummaryWithTemplate = (recordingId: string, templateId: string) =>
+  invoke<AppSnapshot>('rerun_summary_with_template', { input: { recordingId, templateId } });

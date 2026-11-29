@@ -22,14 +22,12 @@ import { selectFields, speakerCountField } from './settingsSelectFields';
 export const buildSettingsFields = (
   draft: Signal<AppSettingsUpdate>,
   recordingHotkey: Signal<boolean>,
-  glossaryInput: Signal<string>,
-  onDashboardGlossaryChange?: (draft: AppSettingsUpdate) => void
+  glossaryInput: Signal<string>
 ) => {
   const inputHandlers = createInputHandlers(draft);
 
   return {
     folderFields: folderFields(draft),
-    dashboardGlossaryField: glossaryField(draft, glossaryInput, onDashboardGlossaryChange),
     glossaryField: glossaryField(draft, glossaryInput),
     hotkeyField: hotkeyField(draft, recordingHotkey),
     huggingFaceTokenField: {
@@ -51,8 +49,7 @@ export const buildSettingsFields = (
 
 const glossaryField = (
   draft: Signal<AppSettingsUpdate>,
-  glossaryInput: Signal<string>,
-  onChange?: (draft: AppSettingsUpdate) => void
+  glossaryInput: Signal<string>
 ): SettingsGlossaryField => {
   const entries = glossaryEntriesFromContext(draft.value.transcriptionContext);
   const updateEntries = (nextEntries: string[]) => {
@@ -62,7 +59,6 @@ const glossaryField = (
     };
 
     draft.value = nextDraft;
-    onChange?.(nextDraft);
   };
   const addEntry = () => {
     const nextEntry = glossaryInput.value.trim();
@@ -214,6 +210,25 @@ const textFields = (
     inputType: 'password',
     value: draft.value.providerApiKey,
     onInput: onInput('providerApiKey')
+  },
+  {
+    key: 'transcriptionCloudBaseUrl',
+    label: 'Base URL',
+    value: draft.value.transcriptionCloudBaseUrl,
+    onInput: onInput('transcriptionCloudBaseUrl')
+  },
+  {
+    key: 'transcriptionCloudModel',
+    label: 'Model',
+    value: draft.value.transcriptionCloudModel,
+    onInput: onInput('transcriptionCloudModel')
+  },
+  {
+    key: 'transcriptionCloudApiKey',
+    label: 'API key',
+    inputType: 'password',
+    value: draft.value.transcriptionCloudApiKey,
+    onInput: onInput('transcriptionCloudApiKey')
   }
 ];
 
@@ -334,6 +349,15 @@ const toggles = (draft: Signal<AppSettingsUpdate>) => ({
       draft.value = {
         ...draft.value,
         summaryEnabled: checked
+      };
+    }
+  },
+  speakersEnabled: {
+    checked: draft.value.speakersEnabled,
+    onCheckedChange: (checked: boolean) => {
+      draft.value = {
+        ...draft.value,
+        speakersEnabled: checked
       };
     }
   }

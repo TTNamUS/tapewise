@@ -16,7 +16,6 @@ import {
   updateAppSettings
 } from '../services/desktop/app.service';
 import { appErrorSignal, appSnapshotSignal } from '../stores/app.store';
-import { setActiveRoute } from '../stores/route.store';
 import type { AppSettings, AppSnapshot, Recording } from '../types/desktop';
 
 vi.mock('@tauri-apps/api/event', () => ({
@@ -59,8 +58,8 @@ vi.mock('../services/desktop/app.service', () => ({
 }));
 
 const baseSettings: AppSettings = {
-  outputDirectory: '/tmp/actavoces/records',
-  databasePath: '/tmp/actavoces/actavoces.sqlite',
+  outputDirectory: '/tmp/tapewise/records',
+  databasePath: '/tmp/tapewise/tapewise.sqlite',
   hotkey: 'CommandOrControl+Shift+Space',
   overlayPosition: 'topLeft',
   overlayDisplayMode: 'full',
@@ -78,7 +77,7 @@ const baseSettings: AppSettings = {
   transcriptionLanguage: 'auto',
   transcriptionContext: '',
   computeType: 'auto',
-  modelStorageDirectory: '/tmp/actavoces/models',
+  modelStorageDirectory: '/tmp/tapewise/models',
   diarizationBackend: 'sortformer',
   speakerCountMode: 'automatic',
   exactSpeakers: null,
@@ -92,7 +91,13 @@ const baseSettings: AppSettings = {
   summaryEnabled: false,
   providerBaseUrl: 'https://api.openai.com/v1',
   providerModel: '',
-  summaryPrompt: 'Summary'
+  summaryPrompt: 'Summary',
+  transcriptionEngine: 'local',
+  transcriptionCloudBaseUrl: 'https://api.openai.com/v1',
+  transcriptionCloudModel: 'whisper-1',
+  transcriptionCloudApiKeyConfigured: false,
+  speakersEnabled: true,
+  sortformerReady: false
 };
 
 const makeRecording = (id: string): Recording => ({
@@ -102,7 +107,7 @@ const makeRecording = (id: string): Recording => ({
   endedAt: '1717938072',
   durationSeconds: 60,
   status: 'processing',
-  artifactDirectory: `/tmp/actavoces/records/${id}`,
+  artifactDirectory: `/tmp/tapewise/records/${id}`,
   captureErrors: [],
   stages: [
     {
@@ -168,7 +173,7 @@ const makeSnapshot = (overrides: Partial<AppSnapshot> = {}): AppSnapshot => ({
 const resetSignals = () => {
   appSnapshotSignal.value = makeSnapshot();
   appErrorSignal.value = null;
-  setActiveRoute('dashboard');
+  window.location.hash = '#/';
   Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
 };
 
@@ -218,45 +223,31 @@ describe('useApp hook', () => {
     });
   });
 
-  it('loads a snapshot in Tauri when the startup snapshot event was missed', async () => {
+  it('loads a snapshot in Tauri without installing the local runtime on startup', async () => {
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {}
     });
-    appSnapshotSignal.value = makeSnapshot({
-      desktop: {
-        ...makeSnapshot().desktop,
-        workerSetupStatus: 'missing',
-        workerSetupStep: '',
-        workerSetupError: null
-      },
-      settings: {
-        ...baseSettings,
-        databasePath: ''
-      }
-    });
-    const bootstrapSnapshot = makeSnapshot();
-
     vi.mocked(getAppSnapshot).mockResolvedValue(
       makeSnapshot({
         desktop: {
           ...makeSnapshot().desktop,
           workerSetupStatus: 'missing',
-          workerSetupStep: 'Preparing local worker runtime',
+          workerSetupStep: '',
           workerSetupError: null
-        }
+        },
+        settings: { ...baseSettings, transcriptionEngine: 'none' }
       })
     );
-    vi.mocked(bootstrapWorkerRuntime).mockResolvedValue(bootstrapSnapshot);
 
     const { result } = renderHook(() => useApp());
 
     await waitFor(() => {
-      expect(bootstrapWorkerRuntime).toHaveBeenCalled();
+      expect(result.current.status.loading.value).toBe(false);
     });
 
-    expect(result.current.data.snapshot.value.desktop.workerSetupStatus).toBe('ready');
-    expect(result.current.data.setupProgress.value.status).toBe('ready');
+    expect(result.current.data.snapshot.value.desktop.workerSetupStatus).toBe('missing');
+    expect(bootstrapWorkerRuntime).not.toHaveBeenCalled();
   });
 
   it('retries the Tauri snapshot while the backend is still starting', async () => {
@@ -264,34 +255,31 @@ describe('useApp hook', () => {
       configurable: true,
       value: {}
     });
-    appSnapshotSignal.value = makeSnapshot({
-      desktop: {
-        ...makeSnapshot().desktop,
-        workerSetupStatus: 'missing',
-        workerSetupStep: '',
-        workerSetupError: null
-      },
-      settings: {
-        ...baseSettings,
-        databasePath: ''
-      }
-    });
-
     vi.mocked(getAppSnapshot)
-      .mockRejectedValueOnce(new Error('ActaVoces is still starting'))
+      .mockRejectedValueOnce(new Error('Tapewise is still starting'))
       .mockResolvedValue(makeSnapshot());
-    vi.mocked(bootstrapWorkerRuntime).mockResolvedValue(makeSnapshot());
 
     renderHook(() => useApp());
 
     await waitFor(() => {
       expect(getAppSnapshot).toHaveBeenCalledTimes(2);
     });
-    await waitFor(() => {
-      expect(bootstrapWorkerRuntime).toHaveBeenCalled();
-    });
+    expect(bootstrapWorkerRuntime).not.toHaveBeenCalled();
   });
 
+  it('installs the local runtime only when asked', async () => {
+    vi.mocked(getAppSnapshot).mockResolvedValue(makeSnapshot());
+    vi.mocked(bootstrapWorkerRuntime).mockResolvedValue(makeSnapshot());
+
+    const { result } = renderHook(() => useApp());
+
+    await act(async () => {
+      await result.current.actions.installLocalRuntime();
+    });
+
+    expect(bootstrapWorkerRuntime).toHaveBeenCalledTimes(1);
+    expect(result.current.data.setupProgress.value.status).toBe('ready');
+  });
   it('checks for updates once after the main app is ready', async () => {
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
@@ -336,7 +324,7 @@ describe('useApp hook', () => {
     await waitFor(() => {
       expect(result.current.data.updateNoticeVisible.value).toBe(false);
     });
-    expect(result.current.data.updateStatus.value).toBe('ActaVoces is up to date.');
+    expect(result.current.data.updateStatus.value).toBe('Tapewise is up to date.');
     expect(result.current.data.updateToast.value).toBeNull();
   });
 
@@ -361,7 +349,7 @@ describe('useApp hook', () => {
 
     expect(check).toHaveBeenCalledTimes(2);
     expect(result.current.data.updateToast.value).toEqual({
-      message: 'ActaVoces is up to date.'
+      message: 'Tapewise is up to date.'
     });
 
     act(() => {
@@ -661,7 +649,7 @@ describe('useApp hook', () => {
     await act(async () => {
       result.current.settings.glossaryField.onInput({
         currentTarget: {
-          value: ' ActaVoces '
+          value: ' Tapewise '
         }
       } as Parameters<typeof result.current.settings.glossaryField.onInput>[0]);
       result.current.settings.glossaryField.onKeyDown({
@@ -682,7 +670,7 @@ describe('useApp hook', () => {
     });
 
     expect(result.current.settings.glossaryField.entries.map((entry) => entry.value)).toEqual([
-      'ActaVoces'
+      'Tapewise'
     ]);
 
     await act(async () => {
@@ -691,30 +679,30 @@ describe('useApp hook', () => {
 
     expect(updateAppSettings).toHaveBeenCalledWith(
       expect.objectContaining({
-        transcriptionContext: 'ActaVoces'
+        transcriptionContext: 'Tapewise'
       })
     );
   });
 
   it('selects folder settings through the native dialog', async () => {
     vi.mocked(getAppSnapshot).mockResolvedValue(makeSnapshot());
-    vi.mocked(open).mockResolvedValue('/tmp/actavoces/selected');
+    vi.mocked(open).mockResolvedValue('/tmp/tapewise/selected');
 
     const { result } = renderHook(() => useApp());
 
     await waitFor(() => {
-      expect(result.current.settings.folderFields[0].value).toBe('/tmp/actavoces/records');
+      expect(result.current.settings.folderFields[0].value).toBe('/tmp/tapewise/records');
     });
     await act(async () => {
       result.current.settings.folderFields[0].onSelect();
     });
 
     expect(open).toHaveBeenCalledWith({
-      defaultPath: '/tmp/actavoces/records',
+      defaultPath: '/tmp/tapewise/records',
       directory: true,
       multiple: false
     });
-    expect(result.current.settings.draft.value.outputDirectory).toBe('/tmp/actavoces/selected');
+    expect(result.current.settings.draft.value.outputDirectory).toBe('/tmp/tapewise/selected');
   });
 
   it('captures the next keypress as a global hotkey', async () => {
@@ -746,12 +734,12 @@ describe('useApp hook', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     vi.mocked(getAppSnapshot).mockResolvedValue(makeSnapshot());
-    setActiveRoute('settings');
+    window.location.hash = '#/settings';
 
     const { result } = renderHook(() => useApp());
 
     await waitFor(() => {
-      expect(result.current.status.activeRoute.value).toBe('settings');
+      expect(result.current.navigation.location).toBe('/settings');
     });
     act(() => {
       result.current.settings.hotkeyField.onCapture();
@@ -766,11 +754,11 @@ describe('useApp hook', () => {
       );
     });
     act(() => {
-      result.current.navigation[0].onSelect();
+      result.current.navigation.navigateTo('/');
     });
 
     expect(confirm).toHaveBeenCalledWith('Discard unsaved settings changes?');
-    expect(result.current.status.activeRoute.value).toBe('settings');
+    expect(result.current.navigation.location).toBe('/settings');
 
     confirm.mockRestore();
   });
@@ -779,12 +767,12 @@ describe('useApp hook', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     vi.mocked(getAppSnapshot).mockResolvedValue(makeSnapshot());
-    setActiveRoute('settings');
+    window.location.hash = '#/settings';
 
     const { result } = renderHook(() => useApp());
 
     await waitFor(() => {
-      expect(result.current.status.activeRoute.value).toBe('settings');
+      expect(result.current.navigation.location).toBe('/settings');
     });
     act(() => {
       result.current.settings.hotkeyField.onCapture();
@@ -799,10 +787,12 @@ describe('useApp hook', () => {
       );
     });
     act(() => {
-      result.current.navigation[0].onSelect();
+      result.current.navigation.navigateTo('/');
     });
 
-    expect(result.current.status.activeRoute.value).toBe('dashboard');
+    await waitFor(() => {
+      expect(result.current.navigation.location).toBe('/');
+    });
     expect(result.current.settings.draft.value.hotkey).toBe('CommandOrControl+Shift+Space');
 
     confirm.mockRestore();

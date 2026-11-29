@@ -1,12 +1,23 @@
+mod ai;
 mod app;
 mod artifacts;
+mod ask;
 mod capture;
+mod cloud;
 mod diagnostics;
 mod diarization;
 mod domain;
+mod highlights;
+mod import;
+mod legacy_data;
+mod organization;
+mod search;
 mod settings;
+mod share;
 mod storage;
+mod summary_templates;
 mod utils;
+mod webhook;
 mod worker;
 
 #[cfg(test)]
@@ -20,7 +31,7 @@ use crate::app::commands::{
     sync_recording_overlay, sync_tray_recording_icon,
 };
 use crate::capture::audio::NativeAudioCaptureBackend;
-use crate::domain::types::{ActavocesState, AppSettings};
+use crate::domain::types::{AppSettings, TapewiseState};
 use crate::storage::repository::AppRepository;
 use crate::worker::runtime::WorkerRuntimeState;
 use tauri::{Emitter, Manager, WindowEvent};
@@ -28,7 +39,7 @@ use tauri_plugin_autostart::MacosLauncher;
 
 fn should_close_to_tray(window: &tauri::Window) -> bool {
     let app = window.app_handle();
-    let state = app.state::<ActavocesState>();
+    let state = app.state::<TapewiseState>();
     let Ok(repository) = state.repository() else {
         return false;
     };
@@ -53,7 +64,7 @@ pub fn run() {
     }
 
     builder
-        .manage(ActavocesState {
+        .manage(TapewiseState {
             repository: OnceLock::new(),
             capture_backend: Mutex::new(NativeAudioCaptureBackend::default()),
             worker_runtime: Mutex::new(WorkerRuntimeState::default()),
@@ -82,10 +93,21 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            let migration = legacy_data::migrate_app_data(app);
+
             if let Ok(app_data_directory) = app.path().app_data_dir() {
                 let log_directory = app_data_directory.join("logs");
                 let _ = diagnostics::initialize(&log_directory);
                 diagnostics::info("app.start", env!("CARGO_PKG_VERSION"));
+
+                match &migration {
+                    Ok(true) => diagnostics::info(
+                        "app.data.migrated",
+                        "Moved data from the previous version",
+                    ),
+                    Ok(false) => (),
+                    Err(error) => diagnostics::error("app.data.migrate.error", error),
+                }
             }
 
             create_recording_overlay(app)?;
@@ -98,6 +120,10 @@ pub fn run() {
                         diagnostics::error("app.initialize.error", &error);
                         let _ = handle.emit("app-error", error);
                     }
+                }
+
+                if let Err(error) = migration {
+                    let _ = handle.emit("app-error", error);
                 }
             });
 
@@ -112,6 +138,43 @@ pub fn run() {
             app::commands::settings::clear_hugging_face_token,
             app::commands::settings::setup_diarization_runtime,
             app::commands::settings::skip_diarization_setup,
+            app::commands::settings::setup_speaker_labels,
+            app::commands::cleanup::cleanup_recording_transcript,
+            app::commands::search::search_transcripts,
+            app::commands::ask::ask_question,
+            app::commands::ask::list_ask_conversations,
+            app::commands::ask::get_ask_conversation,
+            app::commands::ask::create_ask_conversation,
+            app::commands::ask::set_ask_scope,
+            app::commands::ask::delete_ask_conversation,
+            app::commands::share::get_webhook_url,
+            app::commands::share::save_webhook_url,
+            app::commands::share::test_webhook,
+            app::commands::share::send_recording_webhook,
+            app::commands::share::write_share_bundle,
+            app::commands::audio_import::import_audio_file,
+            app::commands::highlights::mark_highlight,
+            app::commands::highlights::add_highlight,
+            app::commands::highlights::list_highlights,
+            app::commands::highlights::update_highlight_note,
+            app::commands::highlights::delete_highlight,
+            app::commands::highlights::export_audio_clip,
+            app::commands::organization::list_organization,
+            app::commands::organization::save_folder,
+            app::commands::organization::delete_folder,
+            app::commands::organization::set_recording_folder,
+            app::commands::organization::set_recording_tags,
+            app::commands::summary_tools::list_summary_templates,
+            app::commands::summary_tools::save_summary_template,
+            app::commands::summary_tools::delete_summary_template,
+            app::commands::summary_tools::set_default_summary_template,
+            app::commands::summary_tools::rerun_summary_with_template,
+            app::commands::summary_tools::generate_followup_email,
+            app::commands::connection::check_cloud_connection,
+            app::commands::export::write_text_export,
+            app::commands::uninstall::uninstall_local_runtime,
+            app::commands::uninstall::uninstall_speaker_labels,
+            app::commands::settings::clear_transcription_cloud_api_key,
             app::commands::recordings::start_recording,
             app::commands::recordings::stop_recording,
             app::commands::recordings::delete_recording,
@@ -121,6 +184,7 @@ pub fn run() {
             app::commands::recordings::rename_recording_title,
             app::commands::recordings::rename_speaker_label,
             app::commands::recordings::toggle_recording_from_shortcut,
+            app::commands::content::get_recording_content,
             app::commands::pipeline::resume_pending_jobs,
             app::commands::worker::bootstrap_worker_runtime,
             app::commands::worker::get_worker_status,
@@ -140,12 +204,12 @@ async fn initialize_app_state(handle: tauri::AppHandle) -> Result<(), String> {
         .path()
         .app_data_dir()
         .map_err(|error| format!("Unable to resolve app data directory: {error}"))?
-        .join("actavoces.sqlite");
+        .join("tapewise.sqlite");
     let (repository, settings) =
         tauri::async_runtime::spawn_blocking(move || initialize_repository(database_path))
             .await
             .map_err(|error| format!("App initialization task failed: {error}"))??;
-    let state = handle.state::<ActavocesState>();
+    let state = handle.state::<TapewiseState>();
 
     state
         .repository

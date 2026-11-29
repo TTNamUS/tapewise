@@ -1,8 +1,20 @@
+mod ask;
+mod highlights;
 mod jobs;
+mod organization;
 mod queries;
 mod recordings;
 mod runtime;
+mod search;
 mod settings;
+mod templates;
+mod webhook;
+
+pub(crate) use ask::{ConversationRow, MessageRow};
+pub(crate) use highlights::Highlight;
+pub(crate) use organization::FolderRow;
+pub(crate) use search::{IndexLine, TranscriptSearchHit};
+pub(crate) use templates::CustomTemplate;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -135,6 +147,11 @@ impl AppRepository {
             "dependency",
             "ALTER TABLE models ADD COLUMN dependency TEXT NOT NULL DEFAULT 'faster-whisper'",
         )?;
+        self.ensure_search_schema()?;
+        self.ensure_template_schema()?;
+        self.ensure_organization_schema()?;
+        self.ensure_highlight_schema()?;
+        self.ensure_ask_schema()?;
         self.remove_alignment_stage()
     }
 

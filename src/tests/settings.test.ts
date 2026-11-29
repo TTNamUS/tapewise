@@ -3,7 +3,7 @@ import type { AppSettingsUpdate } from '../types/desktop';
 import { validateSettingsDraft } from '../utils/settings';
 
 const validSettings: AppSettingsUpdate = {
-  outputDirectory: '/tmp/actavoces/records',
+  outputDirectory: '/tmp/tapewise/records',
   hotkey: 'CommandOrControl+Shift+Space',
   overlayPosition: 'topLeft',
   overlayDisplayMode: 'full',
@@ -16,7 +16,7 @@ const validSettings: AppSettingsUpdate = {
   transcriptionLanguage: 'auto',
   transcriptionContext: '',
   computeType: 'auto',
-  modelStorageDirectory: '/tmp/actavoces/models',
+  modelStorageDirectory: '/tmp/tapewise/models',
   diarizationBackend: 'sortformer',
   speakerCountMode: 'automatic',
   exactSpeakers: null,
@@ -28,7 +28,12 @@ const validSettings: AppSettingsUpdate = {
   providerBaseUrl: 'https://api.openai.com/v1',
   providerModel: '',
   providerApiKey: '',
-  summaryPrompt: 'Summary'
+  summaryPrompt: 'Summary',
+  transcriptionEngine: 'local',
+  transcriptionCloudBaseUrl: 'https://api.openai.com/v1',
+  transcriptionCloudModel: 'whisper-1',
+  transcriptionCloudApiKey: '',
+  speakersEnabled: true
 };
 
 describe('settings validation', () => {

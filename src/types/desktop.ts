@@ -119,7 +119,15 @@ export interface AppSettings {
   providerBaseUrl: string;
   providerModel: string;
   summaryPrompt: string;
+  transcriptionEngine: TranscriptionEngine;
+  transcriptionCloudBaseUrl: string;
+  transcriptionCloudModel: string;
+  transcriptionCloudApiKeyConfigured: boolean;
+  speakersEnabled: boolean;
+  sortformerReady: boolean;
 }
+
+export type TranscriptionEngine = 'none' | 'local' | 'cloud';
 
 export interface ModelRecommendation {
   recommendedModel: string;
@@ -135,9 +143,12 @@ export type AppSettingsUpdate = Omit<
   | 'huggingFaceTokenConfigured'
   | 'diarizationRuntimeReady'
   | 'modelRecommendation'
+  | 'transcriptionCloudApiKeyConfigured'
+  | 'sortformerReady'
 > & {
   providerApiKey: string;
   huggingFaceToken: string;
+  transcriptionCloudApiKey: string;
 };
 
 export interface DesktopRuntimeStatus {
@@ -191,4 +202,146 @@ export interface AppSnapshot {
   captureDevices: CaptureDevices;
   desktop: DesktopRuntimeStatus;
   settings: AppSettings;
+}
+
+export interface Utterance {
+  speaker: string;
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface CleanedLine {
+  start: number;
+  end: number;
+  speaker: string | null;
+  text: string;
+}
+
+export interface RecordingContent {
+  transcriptMarkdown: string | null;
+  rawTranscriptMarkdown: string | null;
+  summaryMarkdown: string | null;
+  utterances: Utterance[];
+  cleanedLines: CleanedLine[];
+  audioPath: string | null;
+}
+
+export type ConnectionTarget = 'transcription' | 'llm';
+
+export interface ConnectionCheckInput {
+  target: ConnectionTarget;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+}
+
+export interface ConnectionCheckResult {
+  ok: boolean;
+  message: string;
+}
+
+export interface TranscriptSearchHit {
+  recordingId: string;
+  title: string;
+  startSeconds: number;
+  speaker: string;
+  snippet: string;
+}
+
+export interface SummaryTemplateInfo {
+  id: string;
+  name: string;
+  description: string;
+  prompt: string;
+  builtIn: boolean;
+  modified: boolean;
+  isDefault: boolean;
+}
+
+export interface SummaryTemplateInput {
+  id: string | null;
+  name: string;
+  description: string;
+  prompt: string;
+}
+
+export interface FolderInfo {
+  id: string;
+  name: string;
+  defaultTemplateId: string;
+  recordingCount: number;
+}
+
+export interface RecordingOrganization {
+  recordingId: string;
+  folderId: string | null;
+  tags: string[];
+}
+
+export interface Organization {
+  folders: FolderInfo[];
+  recordings: RecordingOrganization[];
+}
+
+export interface FolderInput {
+  id: string | null;
+  name: string;
+  defaultTemplateId: string;
+}
+
+export interface Highlight {
+  id: number;
+  recordingId: string;
+  seconds: number;
+  note: string;
+}
+
+export interface HighlightAdded {
+  recordingId: string;
+  seconds: number;
+}
+
+export interface AskSource {
+  tag: string;
+  recordingId: string;
+  title: string;
+}
+
+export interface AskAnswer {
+  text: string;
+  sources: AskSource[];
+}
+
+export interface AskDelta {
+  requestId: string;
+  delta: string;
+}
+
+export interface AskScope {
+  recordingIds: string[];
+  folderIds: string[];
+  tags: string[];
+}
+
+export interface ConversationInfo {
+  id: string;
+  title: string;
+  scope: AskScope;
+  /** Milliseconds since the Unix epoch. */
+  updatedAt: number;
+  messageCount: number;
+}
+
+export interface ConversationMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  text: string;
+  sources: AskSource[];
+  error: string | null;
+}
+
+export interface ConversationDetail {
+  info: ConversationInfo;
+  messages: ConversationMessage[];
 }

@@ -3,6 +3,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use crate::capture::audio::NativeAudioCaptureBackend;
+use crate::diarization::SpeakerLabeledUtterance;
 use crate::storage::repository::AppRepository;
 use crate::worker::runtime::WorkerRuntimeState;
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -267,6 +268,20 @@ pub struct AppSettings {
     pub(crate) provider_base_url: String,
     pub(crate) provider_model: String,
     pub(crate) summary_prompt: String,
+    pub(crate) transcription_engine: TranscriptionEngine,
+    pub(crate) transcription_cloud_base_url: String,
+    pub(crate) transcription_cloud_model: String,
+    pub(crate) transcription_cloud_api_key_configured: bool,
+    pub(crate) speakers_enabled: bool,
+    pub(crate) sortformer_ready: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TranscriptionEngine {
+    None,
+    Local,
+    Cloud,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -306,6 +321,11 @@ pub struct AppSettingsUpdate {
     pub(crate) provider_model: String,
     pub(crate) provider_api_key: Option<String>,
     pub(crate) summary_prompt: String,
+    pub(crate) transcription_engine: TranscriptionEngine,
+    pub(crate) transcription_cloud_base_url: String,
+    pub(crate) transcription_cloud_model: String,
+    pub(crate) transcription_cloud_api_key: Option<String>,
+    pub(crate) speakers_enabled: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -393,19 +413,36 @@ pub enum SpeakerCountMode {
 }
 
 #[derive(Debug)]
-pub struct ActavocesState {
+pub struct TapewiseState {
     pub(crate) repository: OnceLock<Mutex<AppRepository>>,
     pub(crate) capture_backend: Mutex<NativeAudioCaptureBackend>,
     pub(crate) worker_runtime: Mutex<WorkerRuntimeState>,
     pub(crate) pipeline_running: Mutex<bool>,
 }
 
-impl ActavocesState {
+impl TapewiseState {
     pub(crate) fn repository(&self) -> Result<MutexGuard<'_, AppRepository>, String> {
         self.repository
             .get()
-            .ok_or_else(|| "ActaVoces is still starting".to_owned())?
+            .ok_or_else(|| "Tapewise is still starting".to_owned())?
             .lock()
             .map_err(|error| error.to_string())
     }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordingContentInput {
+    pub(crate) recording_id: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordingContent {
+    pub(crate) transcript_markdown: Option<String>,
+    pub(crate) raw_transcript_markdown: Option<String>,
+    pub(crate) summary_markdown: Option<String>,
+    pub(crate) utterances: Vec<SpeakerLabeledUtterance>,
+    pub(crate) cleaned_lines: Vec<crate::cloud::cleanup::CleanedLine>,
+    pub(crate) audio_path: Option<String>,
 }

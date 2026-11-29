@@ -1,5 +1,15 @@
 import type { JSX } from 'preact';
-import type { AppSettings, AppSettingsUpdate, CaptureDeviceInfo } from '../../../types/desktop';
+import type {
+  AppSettings,
+  AppSettingsUpdate,
+  CaptureDeviceInfo,
+  DesktopRuntimeStatus,
+  ModelInventoryItem,
+  SortformerSetupProgress,
+  WorkerSetupProgress,
+  WorkerSetupStatus
+} from '../../../types/desktop';
+import type { AnyStatus } from '../../../utils/status';
 
 export interface SettingsTextField {
   key: keyof AppSettingsUpdate;
@@ -68,14 +78,14 @@ export interface SettingsSelectOption {
   label: string;
 }
 
-interface SettingsFieldHint {
+export interface SettingsFieldHint {
   tone: 'muted' | 'warning';
   title?: string;
   text: string;
   links?: SettingsFieldHintLink[];
 }
 
-interface SettingsFieldHintLink {
+export interface SettingsFieldHintLink {
   href: string;
   label: string;
 }
@@ -111,7 +121,12 @@ export const buildSettingsUpdate = (settings: AppSettings): AppSettingsUpdate =>
   providerBaseUrl: settings.providerBaseUrl,
   providerModel: settings.providerModel,
   providerApiKey: '',
-  summaryPrompt: settings.summaryPrompt
+  summaryPrompt: settings.summaryPrompt,
+  transcriptionEngine: settings.transcriptionEngine,
+  transcriptionCloudBaseUrl: settings.transcriptionCloudBaseUrl,
+  transcriptionCloudModel: settings.transcriptionCloudModel,
+  transcriptionCloudApiKey: '',
+  speakersEnabled: settings.speakersEnabled
 });
 
 export const settingsDraftChanged = (draft: AppSettingsUpdate, settings: AppSettings): boolean =>
@@ -197,4 +212,150 @@ export const hotkeyFromKeyboardEvent = (event: KeyboardEvent): string | null => 
   ].filter((modifier): modifier is string => modifier !== null);
 
   return [...modifiers, key].join('+');
+};
+
+export const SETTINGS_SECTIONS = [
+  { id: 'general', label: 'General' },
+  { id: 'recording', label: 'Recording' },
+  { id: 'transcription', label: 'Transcription' },
+  { id: 'speakers', label: 'Speakers' },
+  { id: 'ai', label: 'AI' },
+  { id: 'system', label: 'System' }
+] as const;
+
+export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
+
+export const resolveSettingsSection = (value: string | undefined): SettingsSectionId =>
+  SETTINGS_SECTIONS.find((section) => section.id === value)?.id ?? 'general';
+
+export const pickFields = <T extends { key: string }>(fields: T[], keys: string[]): T[] =>
+  keys.flatMap((key) => fields.filter((field) => field.key === key));
+
+export interface RuntimeRow {
+  label: string;
+  value: string;
+  mono?: boolean;
+}
+
+export const runtimeRows = (
+  desktop: DesktopRuntimeStatus,
+  settings: AppSettings,
+  hotkeyLabel: string
+): RuntimeRow[] => [
+  {
+    label: 'Worker',
+    value: desktop.workerHealthOk ? 'Healthy' : desktop.workerRunning ? 'Running' : 'Stopped'
+  },
+  { label: 'Transcription setup', value: desktop.workerSetupStatus },
+  { label: 'CUDA', value: desktop.cudaAvailable ? 'Available' : 'CPU fallback' },
+  {
+    label: 'Status window',
+    value:
+      settings.overlayDisplayMode === 'none'
+        ? 'Off'
+        : settings.overlayDisplayMode === 'minimal'
+          ? 'Minimal'
+          : 'Full'
+  },
+  {
+    label: 'Hotkey',
+    value: `${desktop.hotkeyRegistered ? 'Registered' : 'Pending'} - ${hotkeyLabel}`,
+    mono: true
+  }
+];
+
+export const runtimeErrors = (desktop: DesktopRuntimeStatus): string[] =>
+  [desktop.hotkeyError, desktop.workerError, desktop.cudaError].filter(
+    (error): error is string => error !== null
+  );
+
+export interface RuntimeInstallInfo {
+  badge: { label: string; status: AnyStatus };
+  step: string | null;
+  error: string | null;
+  installing: boolean;
+  ready: boolean;
+  progress: number | null;
+}
+
+export const localRuntimeInfo = (
+  desktop: DesktopRuntimeStatus,
+  progress: WorkerSetupProgress
+): RuntimeInstallInfo => {
+  const status = desktop.workerSetupStatus === 'installing' ? 'installing' : progress.status;
+
+  if (status === 'ready') {
+    return {
+      badge: { label: 'Installed', status: 'complete' },
+      step: null,
+      error: null,
+      installing: false,
+      ready: true,
+      progress: 100
+    };
+  }
+
+  if (status === 'installing') {
+    return {
+      badge: { label: 'Installing…', status: 'running' },
+      step: progress.step,
+      error: null,
+      installing: true,
+      ready: false,
+      progress: null
+    };
+  }
+
+  return {
+    badge:
+      status === 'failed'
+        ? { label: 'Install failed', status: 'failed' }
+        : { label: 'Not installed', status: 'needsSetup' },
+    step: null,
+    error: status === 'failed' ? (progress.error ?? desktop.workerSetupError) : null,
+    installing: false,
+    ready: false,
+    progress: null
+  };
+};
+
+export const speakerLabelsInfo = (
+  settings: AppSettings,
+  sortformer: SortformerSetupProgress | null,
+  workerSetupStatus: WorkerSetupStatus
+): RuntimeInstallInfo & { backend: AppSettings['diarizationBackend']; canInstall: boolean } => {
+  const backend = settings.diarizationBackend;
+  const ready =
+    backend === 'sortformer' ? settings.sortformerReady : settings.diarizationRuntimeReady;
+  const installing = backend === 'sortformer' && sortformer?.status === 'downloading';
+  const failed = backend === 'sortformer' && sortformer?.status === 'failed';
+
+  return {
+    backend,
+    ready,
+    installing,
+    progress: installing ? (sortformer?.progress ?? null) : ready ? 100 : null,
+    step: installing ? (sortformer?.step ?? null) : null,
+    error: failed ? (sortformer?.error ?? 'Setup failed') : null,
+    canInstall: backend === 'sortformer' || workerSetupStatus === 'ready',
+    badge: ready
+      ? { label: 'Installed', status: 'complete' }
+      : installing
+        ? { label: 'Installing…', status: 'running' }
+        : failed
+          ? { label: 'Install failed', status: 'failed' }
+          : { label: 'Not installed', status: 'needsSetup' }
+  };
+};
+
+export const modelBadge = (
+  model: ModelInventoryItem | null | undefined
+): { label: string; status: 'complete' | 'needsSetup' | 'pending' } => {
+  if (model?.installed) {
+    return { label: 'Installed', status: 'complete' };
+  }
+
+  return model?.setupRequired
+    ? { label: 'Setup required', status: 'needsSetup' }
+    : { label: 'Missing', status: 'pending' };
 };
