@@ -220,7 +220,7 @@ meta/
 
 The raw transcript can appear before speaker labels and summaries finish. Later stages update their own files instead of rewriting one combined note.
 
-Existing installs that already use `~/actavoces` keep that folder. The records folder is configurable in Settings.
+New installs use `~/tapewise`. An install made before the rename keeps the folders saved in its settings (for example `~/actavoces`) until you change them in Settings.
 
 Not everything is a file. Folders, tags, highlights, saved Ask chats, settings and pipeline state live in the app's SQLite database. Clips and share bundles are written only when you export them.
 

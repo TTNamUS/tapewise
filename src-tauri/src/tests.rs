@@ -40,12 +40,10 @@ use crate::worker::runtime::{
 static TEST_PATH_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[test]
-fn default_records_root_ends_with_records_under_the_app_folder() {
+fn default_records_root_uses_home_tapewise_records() {
     let root = default_records_root();
-    let app_folder = Path::new(&root).parent().and_then(Path::file_name);
 
-    assert!(Path::new(&root).ends_with("records"));
-    assert!(app_folder == Some("tapewise".as_ref()) || app_folder == Some("actavoces".as_ref()));
+    assert!(Path::new(&root).ends_with(Path::new("tapewise").join("records")));
 }
 
 #[test]

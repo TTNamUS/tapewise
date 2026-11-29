@@ -1,14 +1,11 @@
 use std::env;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
 use crate::domain::types::{PipelineJob, PipelineStageId};
-
-#[cfg(test)]
-mod tests;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct CivilDateTime {
@@ -61,31 +58,21 @@ pub(crate) fn civil_from_days(days: i64) -> (i32, u32, u32) {
     (year, month as u32, day as u32)
 }
 
-/// Folder under `home` that holds records and models. Installs made before the app was
-/// renamed to Tapewise keep their `actavoces` folder so existing recordings stay reachable.
-pub(crate) fn app_directory_in(home: &Path) -> PathBuf {
-    let legacy = home.join("actavoces");
-
-    match legacy.is_dir() {
-        true => legacy,
-        false => home.join("tapewise"),
-    }
-}
-
 pub(crate) fn default_records_root() -> String {
-    app_directory_in(&home_directory())
+    home_directory()
+        .join("tapewise")
         .join("records")
         .display()
         .to_string()
 }
 
 pub(crate) fn default_model_storage_root() -> String {
-    app_directory_in(&home_directory())
+    home_directory()
+        .join("tapewise")
         .join("models")
         .display()
         .to_string()
 }
-
 pub(crate) fn ensure_configured_storage_directories(
     output_directory: &str,
     model_storage_directory: &str,

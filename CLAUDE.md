@@ -14,8 +14,9 @@ TypeScript/Rust/Python rules and SQLite migration rules. Everything below adds t
 
 The app was renamed from ActaVoces to Tapewise (repo `TTNamUS/tapewise`). These names stay as they were on purpose, because they
 point at data already on users' disks: the Tauri `identifier` (`com.ezygang.actavoces`, which decides the app data folder),
-`actavoces.sqlite`, `actavoces-worker-runtime.json`, `actavoces-diagnostics.jsonl`, and the legacy `~/actavoces` records folder
-(`utils::app_directory_in` keeps it when it exists; new installs use `~/tapewise`). Do not rename them without a data migration.
+`actavoces.sqlite`, `actavoces-worker-runtime.json` and `actavoces-diagnostics.jsonl`. Do not rename them without a data migration.
+The default records and models folders are `~/tapewise/records` and `~/tapewise/models`. Installs made before the rename keep the
+paths already saved in their settings (often `~/actavoces`), which is why changing the default never moves existing data.
 
 ## Frontend rules
 
