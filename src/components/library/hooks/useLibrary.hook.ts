@@ -9,6 +9,7 @@ import { seekStore } from '../../../stores/seek.store';
 import type { Recording, TranscriptSearchHit } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
 import { IMPORT_EXTENSIONS } from '../../../utils/import-formats';
+import { setLibraryCollapsed } from '../../../utils/library-pane';
 import { LIBRARY_PATH, recordingPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
 import { useAppContext } from '../../app-shell/context/AppContext';
@@ -37,7 +38,8 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 250;
 const MIN_SEARCH_LENGTH = 2;
-const MAX_TAG_CHIPS = 8;
+const MAX_TAG_CHIPS = 30;
+const MAX_ROW_TAGS = 3;
 
 export const useLibrary = (activeId: string | null = null) => {
   const app = useAppContext();
@@ -93,6 +95,8 @@ export const useLibrary = (activeId: string | null = null) => {
     return {
       folderName: filing.folderName,
       tags: filing.tags,
+      visibleTags: filing.tags.slice(0, MAX_ROW_TAGS),
+      hiddenTagCount: Math.max(0, filing.tags.length - MAX_ROW_TAGS),
       id: recording.id,
       isActive: recording.id === activeId,
       title: recording.title,
@@ -230,6 +234,7 @@ export const useLibrary = (activeId: string | null = null) => {
       count,
       folderChips,
       tagChips,
+      filtersActive: folderFilter.value !== '' || tagFilter.value !== '',
       transcriptMatches: [...hitGroups.entries()].map(([recordingId, hits]) => ({
         recordingId,
         title: hits[0].title,
@@ -272,12 +277,18 @@ export const useLibrary = (activeId: string | null = null) => {
       noResults: count > 0 && visible.length === 0 && hitGroups.size === 0,
       busy,
       hotkey: app.data.displayHotkey(snapshot.settings.hotkey),
+      toggleHotkey: app.data.displayHotkey('CommandOrControl+B'),
       isRecording: app.status.isRecording.value,
       importing: importing.value
     },
     actions: {
       onSearchInput: (event: JSX.TargetedEvent<HTMLInputElement>) => {
         query.value = event.currentTarget.value;
+      },
+      onCollapse: () => setLibraryCollapsed(true),
+      onClearFilters: () => {
+        folderFilter.value = '';
+        tagFilter.value = '';
       },
       onRecord: app.actions.startRecording,
       onImport: async () => {

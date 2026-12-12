@@ -3,6 +3,7 @@ import {
   IconActivity,
   IconBooks,
   IconFileText,
+  IconLayoutSidebarLeftCollapse,
   IconMoon,
   IconPlayerRecord,
   IconPlayerStop,
@@ -14,10 +15,12 @@ import {
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { searchTranscripts } from '../../../services/desktop/recording-content.service';
+import { libraryPaneStore } from '../../../stores/library-pane.store';
 import { paletteStore } from '../../../stores/palette.store';
 import { seekStore } from '../../../stores/seek.store';
 import type { TranscriptSearchHit } from '../../../types/desktop';
 import { formatClock } from '../../../utils/format';
+import { toggleLibraryCollapsed } from '../../../utils/library-pane';
 import {
   ACTIVITY_PATH,
   ASK_PATH,
@@ -133,6 +136,12 @@ export const useCommandPalette = () => {
           run: () => void app.actions.startRecording()
         },
     { title: 'Go to Library', subtitle: 'Recordings', icon: IconBooks, run: go(LIBRARY_PATH) },
+    {
+      title: libraryPaneStore.collapsed.value ? 'Show library sidebar' : 'Hide library sidebar',
+      subtitle: 'Toggle the recordings list',
+      icon: IconLayoutSidebarLeftCollapse,
+      run: toggleLibraryCollapsed
+    },
     {
       title: 'Go to Ask',
       subtitle: 'Chat with your recordings',

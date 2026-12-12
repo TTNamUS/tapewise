@@ -1,4 +1,9 @@
-import { IconMicrophone, IconSearch, IconUpload } from '@tabler/icons-react';
+import {
+  IconLayoutSidebarLeftCollapse,
+  IconMicrophone,
+  IconSearch,
+  IconUpload
+} from '@tabler/icons-react';
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
 import { ConfirmDeleteDialog } from '../../shared/ui/ConfirmDeleteDialog.view';
@@ -23,17 +28,28 @@ export const LibraryView = ({ library }: LibraryViewProps): JSX.Element => (
           <h1 class='font-semibold text-[15px] tracking-tight'>Library</h1>
           <span class='font-mono text-[12px] text-ink-3 tabular-nums'>{library.data.count}</span>
         </div>
-        <Button
-          aria-label='Import an audio or video file'
-          disabled={library.status.importing}
-          onClick={library.actions.onImport}
-          size='sm'
-          title='Import an audio or video file'
-          variant='ghost'
-        >
-          <IconUpload aria-hidden='true' size={15} stroke={1.75} />
-          {library.status.importing ? 'Importing…' : 'Import'}
-        </Button>
+        <div class='flex items-center gap-1'>
+          <Button
+            aria-label='Import an audio or video file'
+            disabled={library.status.importing}
+            onClick={library.actions.onImport}
+            size='sm'
+            title='Import an audio or video file'
+            variant='ghost'
+          >
+            <IconUpload aria-hidden='true' size={15} stroke={1.75} />
+            {library.status.importing ? 'Importing…' : 'Import'}
+          </Button>
+          <Button
+            aria-label='Hide the library'
+            onClick={library.actions.onCollapse}
+            size='iconSm'
+            title={`Hide the library (${library.status.toggleHotkey})`}
+            variant='ghost'
+          >
+            <IconLayoutSidebarLeftCollapse aria-hidden='true' size={16} stroke={1.75} />
+          </Button>
+        </div>
       </div>
 
       {library.status.isEmpty ? null : (

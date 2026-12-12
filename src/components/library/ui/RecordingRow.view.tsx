@@ -60,12 +60,17 @@ export const RecordingRow = ({ row }: RecordingRowProps): JSX.Element => (
           )}
         </span>
         {row.tags.length === 0 ? null : (
-          <span class='flex flex-wrap gap-1 text-[11px]'>
-            {row.tags.map((tag) => (
-              <span class='rounded-full bg-canvas-3 px-1.5 text-ink-2' key={tag}>
+          <span class='flex flex-wrap items-center gap-1 text-[11px]'>
+            {row.visibleTags.map((tag) => (
+              <span class='max-w-28 truncate rounded-full bg-canvas-3 px-1.5 text-ink-2' key={tag}>
                 #{tag}
               </span>
             ))}
+            {row.hiddenTagCount === 0 ? null : (
+              <span class='text-ink-3' title={row.tags.slice(row.visibleTags.length).join(', ')}>
+                +{row.hiddenTagCount}
+              </span>
+            )}
           </span>
         )}
       </button>

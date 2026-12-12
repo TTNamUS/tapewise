@@ -10,10 +10,11 @@ interface WorkspaceContainerProps {
 }
 
 export const WorkspaceContainer = ({ id }: WorkspaceContainerProps): JSX.Element => {
-  const { data } = useWorkspace();
+  const { actions, data } = useWorkspace();
 
   return (
     <WorkspaceView
+      collapsed={data.collapsed}
       detail={
         id === null ? (
           <WorkspaceEmptyView paletteHotkey={data.paletteHotkey} />
@@ -22,6 +23,8 @@ export const WorkspaceContainer = ({ id }: WorkspaceContainerProps): JSX.Element
         )
       }
       list={<LibraryContainer activeId={id} />}
+      onExpand={actions.onExpand}
+      toggleHotkey={data.toggleHotkey}
     />
   );
 };
