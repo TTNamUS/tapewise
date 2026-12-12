@@ -30,8 +30,8 @@ fn lists_general_then_built_ins_then_custom_templates() {
 
     assert_eq!(templates[0].id, GENERAL_TEMPLATE_ID);
     assert_eq!(templates[0].prompt, "my prompt");
-    assert_eq!(templates.len(), 7);
-    assert!(!templates[6].built_in);
+    assert_eq!(templates.len(), BUILT_IN.len() + 2);
+    assert!(!templates[BUILT_IN.len() + 1].built_in);
     assert!(templates[0].is_default);
 }
 
@@ -113,7 +113,7 @@ fn editing_a_built_in_overrides_it_and_deleting_the_override_resets_it() {
 
     assert!(standup.built_in && standup.modified);
     assert_eq!(standup.name, "Daily");
-    assert_eq!(templates.len(), 6);
+    assert_eq!(templates.len(), BUILT_IN.len() + 1);
     assert_eq!(
         prompt_for_template(&repository, "standup", "g"),
         "My standup prompt"
@@ -138,4 +138,33 @@ fn local_date_time_formats_a_unix_timestamp() {
     assert_eq!(&date[4..5], "-");
     assert_eq!(time.len(), 5);
     assert_eq!(&time[2..3], ":");
+}
+
+#[test]
+fn every_built_in_template_is_unique_and_within_the_limits() {
+    let mut ids: Vec<&str> = BUILT_IN.iter().map(|template| template.id).collect();
+
+    ids.sort_unstable();
+    ids.dedup();
+
+    assert_eq!(ids.len(), BUILT_IN.len());
+
+    for template in &BUILT_IN {
+        assert!(
+            !template.id.starts_with(CUSTOM_ID_PREFIX),
+            "{}",
+            template.id
+        );
+        assert!(template.prompt.len() <= PROMPT_LIMIT, "{}", template.id);
+        assert!(
+            template.name.chars().count() <= NAME_LIMIT,
+            "{}",
+            template.id
+        );
+        assert!(
+            template.description.chars().count() <= DESCRIPTION_LIMIT,
+            "{}",
+            template.id
+        );
+    }
 }

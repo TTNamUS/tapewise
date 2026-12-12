@@ -1,7 +1,9 @@
 import type { JSX } from 'preact';
 import { Button } from '../../shared/ui/Button.view';
 import { Card } from '../../shared/ui/Card.view';
+import { FieldHint } from '../../shared/ui/FieldHint.view';
 import { Input } from '../../shared/ui/Input.view';
+import { Select } from '../../shared/ui/Select.view';
 import { SettingRow } from '../../shared/ui/SettingRow.view';
 import { Switch } from '../../shared/ui/Switch.view';
 import { Textarea } from '../../shared/ui/Textarea.view';
@@ -57,6 +59,23 @@ export const SettingsAiSection = (): JSX.Element => {
             ) : null}
           </SettingRow>
         ))}
+        {data.outputLanguageField === null ? null : (
+          <SettingRow
+            footer={
+              data.outputLanguageField.hint ? (
+                <FieldHint hint={data.outputLanguageField.hint} />
+              ) : undefined
+            }
+            label={data.outputLanguageField.label}
+          >
+            <Select
+              class='w-48'
+              onValueChange={data.outputLanguageField.onValueChange}
+              options={data.outputLanguageField.options}
+              value={data.outputLanguageField.value}
+            />
+          </SettingRow>
+        )}
         <ConnectionCheckRow state={data.connectionChecks.llm} />
       </Card>
       {data.promptFields.map((field) => (

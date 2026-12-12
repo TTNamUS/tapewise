@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipFileName, clipRangeAround } from '../utils/clips';
+import { clipFileName, clipRangeAround, parseClockInput } from '../utils/clips';
 
 describe('clipRangeAround', () => {
   it('starts a little before the moment and runs longer after it', () => {
@@ -20,5 +20,22 @@ describe('clipFileName', () => {
   it('builds a safe wav name with the moment in it', () => {
     expect(clipFileName('Weekly: sync?', 125)).toBe('Weekly sync 2m05s.wav');
     expect(clipFileName('  ', 5)).toBe('clip 0m05s.wav');
+  });
+});
+
+describe('parseClockInput', () => {
+  it('parses plain seconds, minutes and hours', () => {
+    expect(parseClockInput('75')).toBe(75);
+    expect(parseClockInput('1:05')).toBe(65);
+    expect(parseClockInput('1:02:03')).toBe(3723);
+    expect(parseClockInput(' 2:30 ')).toBe(150);
+  });
+
+  it('rejects malformed or out-of-range times', () => {
+    expect(parseClockInput('')).toBeNull();
+    expect(parseClockInput('abc')).toBeNull();
+    expect(parseClockInput('1:75')).toBeNull();
+    expect(parseClockInput('1:2:3:4')).toBeNull();
+    expect(parseClockInput('-5')).toBeNull();
   });
 });

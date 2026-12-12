@@ -92,11 +92,13 @@ export interface AppSettings {
   outputDirectory: string;
   databasePath: string;
   hotkey: string;
+  highlightHotkey: string;
   overlayPosition: 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
   overlayDisplayMode: 'full' | 'minimal' | 'none';
   closeToTray: boolean;
   launchAtLogin: boolean;
   microphoneDevice: string;
+  micMutedByDefault: boolean;
   systemAudioSource: string;
   sampleRate: number;
   whisperModel: string;
@@ -119,6 +121,7 @@ export interface AppSettings {
   providerBaseUrl: string;
   providerModel: string;
   summaryPrompt: string;
+  outputLanguage: OutputLanguage;
   transcriptionEngine: TranscriptionEngine;
   transcriptionCloudBaseUrl: string;
   transcriptionCloudModel: string;
@@ -128,6 +131,9 @@ export interface AppSettings {
 }
 
 export type TranscriptionEngine = 'none' | 'local' | 'cloud';
+
+/** The language the AI writes in: summaries, titles, follow-up emails and Ask answers. */
+export type OutputLanguage = 'vi' | 'en';
 
 export interface ModelRecommendation {
   recommendedModel: string;
@@ -247,6 +253,14 @@ export interface TranscriptSearchHit {
   startSeconds: number;
   speaker: string;
   snippet: string;
+}
+
+/** An extra summary of one recording, written with a template other than the pipeline one. */
+export interface ExtraSummary {
+  templateId: string;
+  templateName: string;
+  markdown: string;
+  createdAt: string;
 }
 
 export interface SummaryTemplateInfo {

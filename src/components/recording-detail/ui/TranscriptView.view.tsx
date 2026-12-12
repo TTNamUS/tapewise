@@ -1,6 +1,7 @@
 import { IconBookmark } from '@tabler/icons-react';
 import { clsx } from 'clsx';
 import type { JSX } from 'preact';
+import { Button } from '../../shared/ui/Button.view';
 import { Markdown } from '../../shared/ui/Markdown.view';
 import type { RecordingDetailModel } from '../hooks/useRecordingDetail.hook';
 
@@ -13,9 +14,16 @@ type Groups = RecordingDetailModel['data']['groups'];
 interface GroupedLinesProps {
   activeLine: number | null;
   groups: Groups;
+  remaining: number;
+  onShowMore: () => void;
 }
 
-const GroupedLines = ({ activeLine, groups }: GroupedLinesProps): JSX.Element => (
+const GroupedLines = ({
+  activeLine,
+  groups,
+  remaining,
+  onShowMore
+}: GroupedLinesProps): JSX.Element => (
   <div class='select-text flex flex-col gap-5'>
     {groups.map((group) => (
       <section class='flex flex-col gap-1' key={group.lines[0].index}>
@@ -55,6 +63,11 @@ const GroupedLines = ({ activeLine, groups }: GroupedLinesProps): JSX.Element =>
         ))}
       </section>
     ))}
+    {remaining === 0 ? null : (
+      <Button onClick={onShowMore} size='sm' variant='ghost'>
+        Show {remaining.toLocaleString()} more lines
+      </Button>
+    )}
   </div>
 );
 
@@ -69,12 +82,24 @@ export const TranscriptView = ({ detail }: TranscriptViewProps): JSX.Element => 
 
   if (detail.data.mode === 'cleaned' && detail.data.hasCleaned) {
     return (
-      <GroupedLines activeLine={detail.data.activeCleanedLine} groups={detail.data.cleanedGroups} />
+      <GroupedLines
+        activeLine={detail.data.activeCleanedLine}
+        groups={detail.data.cleanedGroups}
+        onShowMore={detail.actions.onShowMoreLines}
+        remaining={detail.data.transcriptRemaining}
+      />
     );
   }
 
   if (detail.data.hasUtterances) {
-    return <GroupedLines activeLine={detail.data.activeLine} groups={detail.data.groups} />;
+    return (
+      <GroupedLines
+        activeLine={detail.data.activeLine}
+        groups={detail.data.groups}
+        onShowMore={detail.actions.onShowMoreLines}
+        remaining={detail.data.transcriptRemaining}
+      />
+    );
   }
 
   return detail.data.transcriptBlocks === null ? (

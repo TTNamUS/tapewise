@@ -5,9 +5,11 @@ use serde_json::Value;
 
 use crate::artifacts::{diarized_transcript_path, raw_transcript_path, summary_path};
 use crate::cloud::chat::{chat_completion, ChatEndpoint};
+use crate::settings::language::OutputLanguage;
 
 const SYSTEM_PROMPT: &str = "You are a transcript summary and title creator. Respond with only a JSON object of the form {\"title\": string, \"summary\": string}. The summary is Markdown.";
-const TITLE_INSTRUCTION: &str = "Create a concise meeting title from the transcript.";
+const TITLE_INSTRUCTION: &str =
+    "Create a concise meeting title from the transcript, in the same language as the summary.";
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct CloudSummaryConfig {
@@ -15,6 +17,7 @@ pub(crate) struct CloudSummaryConfig {
     pub(crate) model: String,
     pub(crate) api_key: String,
     pub(crate) prompt: String,
+    pub(crate) language: OutputLanguage,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -40,7 +43,7 @@ pub(crate) fn summarize_recording(
     Ok(output)
 }
 
-fn read_transcript(artifact_directory: &Path) -> Result<String, String> {
+pub(crate) fn read_transcript(artifact_directory: &Path) -> Result<String, String> {
     for path in [
         diarized_transcript_path(artifact_directory),
         raw_transcript_path(artifact_directory),
@@ -64,12 +67,16 @@ fn request_completion(config: &CloudSummaryConfig, transcript: &str) -> Result<S
         base_url: config.base_url.clone(),
         model: config.model.clone(),
         api_key: config.api_key.clone(),
+        language: config.language,
     };
 
     chat_completion(
         &chat,
         SYSTEM_PROMPT,
-        &format!("{prompt}\n\n{TITLE_INSTRUCTION}\n\nTranscript:\n```\n{transcript}\n```"),
+        &format!(
+            "{prompt}\n\n{}\n\n{TITLE_INSTRUCTION}\n\nTranscript:\n```\n{transcript}\n```",
+            config.language.summary_instruction()
+        ),
         0.2,
     )
 }

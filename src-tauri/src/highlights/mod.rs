@@ -3,7 +3,7 @@ mod tests;
 
 use std::path::Path;
 
-pub(crate) const HIGHLIGHT_HOTKEY: &str = "CommandOrControl+Shift+H";
+pub(crate) const DEFAULT_HIGHLIGHT_HOTKEY: &str = "CommandOrControl+Shift+H";
 pub(crate) const CLIP_FILE_EXTENSION: &str = "wav";
 const NOTE_LIMIT: usize = 200;
 

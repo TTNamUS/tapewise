@@ -4,6 +4,8 @@ import { Card } from '../../shared/ui/Card.view';
 import { Markdown } from '../../shared/ui/Markdown.view';
 import { SectionTitle } from '../../shared/ui/SectionTitle.view';
 import type { RecordingDetailModel } from '../hooks/useRecordingDetail.hook';
+import { ExtraSummaryBody } from './ExtraSummaryBody.view';
+import { SummarySwitcher } from './SummarySwitcher.view';
 
 interface SummaryViewProps {
   detail: RecordingDetailModel;
@@ -65,7 +67,7 @@ const Highlights = ({ detail }: SummaryViewProps): JSX.Element | null => {
   );
 };
 
-export const SummaryView = ({ detail }: SummaryViewProps): JSX.Element => {
+const MainSummary = ({ detail }: SummaryViewProps): JSX.Element => {
   if (detail.data.summaryBlocks !== null) {
     return (
       <div class='flex flex-col gap-8'>
@@ -89,3 +91,14 @@ export const SummaryView = ({ detail }: SummaryViewProps): JSX.Element => {
 
   return <p class='text-ink-2'>No summary yet.</p>;
 };
+
+export const SummaryView = ({ detail }: SummaryViewProps): JSX.Element => (
+  <div class='flex flex-col gap-6'>
+    <SummarySwitcher detail={detail} />
+    {detail.summaries.data.isMain ? (
+      <MainSummary detail={detail} />
+    ) : (
+      <ExtraSummaryBody detail={detail} />
+    )}
+  </div>
+);

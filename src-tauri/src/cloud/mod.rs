@@ -5,16 +5,27 @@ mod chat_tests;
 pub(crate) mod check;
 #[cfg(test)]
 mod check_tests;
+pub(crate) mod checkpoint;
+#[cfg(test)]
+mod checkpoint_tests;
 pub(crate) mod cleanup;
 #[cfg(test)]
 mod cleanup_tests;
+pub(crate) mod extra_summary;
+#[cfg(test)]
+mod extra_summary_tests;
 pub(crate) mod followup;
 #[cfg(test)]
 mod followup_tests;
+pub(crate) mod retry;
+#[cfg(test)]
+mod retry_tests;
 pub(crate) mod summarize;
 #[cfg(test)]
 mod tests;
 pub(crate) mod transcribe;
+#[cfg(test)]
+mod transcribe_tests;
 
 use std::time::Duration;
 

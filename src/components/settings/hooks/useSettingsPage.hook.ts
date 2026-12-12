@@ -67,6 +67,7 @@ export const useSettingsPage = (sectionParam?: string) => {
         }
       },
       hotkey: settings.hotkeyField,
+      highlightHotkey: settings.highlightHotkeyField,
       toggles: settings.toggles,
       statusWindowFields: pickFields(settings.captureSelectFields, [
         'overlayPosition',
@@ -126,6 +127,7 @@ export const useSettingsPage = (sectionParam?: string) => {
         field: settings.huggingFaceTokenField,
         configured: snapshot.settings.huggingFaceTokenConfigured
       },
+      outputLanguageField: pickFields(settings.selectFields, ['outputLanguage'])[0] ?? null,
       providerFields: pickFields(settings.textFields, [
         'providerBaseUrl',
         'providerModel',

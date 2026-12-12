@@ -98,13 +98,13 @@ SQLite tracks recordings, settings, artifacts, models, and pipeline jobs. Failed
 
 ### Record and import
 
-- Capture the microphone and available system audio. Start from the app, the tray, a global hotkey, or the floating record bar.
+- Capture the microphone and available system audio. Start from the app, the tray, a global hotkey, or the floating record bar. While recording you can mute the microphone from the bar, and hide the bar again — the tray menu brings it back. Recordings can also start with the microphone already muted via **Settings → Recording → Mute microphone by default**.
 - Import `wav`, `mp3`, `m4a`, `aac`, `mp4`, `mov`, `flac`, `ogg` or `oga` files. They are decoded to 16 kHz mono and go through the same pipeline as a live recording.
 - Recordings made before an engine is configured wait as "Needs setup" and are processed once you pick one.
 
 ### Read and edit transcripts
 
-- Speaker-grouped transcript with an audio player docked at the bottom; click a timestamp to play from there.
+- Speaker-grouped transcript with an audio player docked at the bottom; click a timestamp to play from there. Very long transcripts render in windows, with a "Show more lines" button for the rest.
 - Rename speakers and see talk time per speaker.
 - Optional **Clean up** fixes punctuation and recognition mistakes with your AI provider. The raw transcript is always kept, and you can switch between Speakers, Cleaned and Raw.
 - Export `.txt`, `.md`, `.srt` or a self-contained `.html` page, or copy the transcript.
@@ -131,7 +131,7 @@ SQLite tracks recordings, settings, artifacts, models, and pipeline jobs. Failed
 ### Highlights and clips
 
 - Mark a moment while recording with a hotkey or the Mark button, or add one later while listening, with an optional note.
-- Export any highlight as a `.wav` clip (10 seconds before to 30 seconds after).
+- Export any highlight as a `.wav` clip. The default range is 10 seconds before to 30 seconds after the moment, and you can adjust the start and end times before saving.
 
 ### Share
 
@@ -149,7 +149,7 @@ SQLite tracks recordings, settings, artifacts, models, and pipeline jobs. Failed
 | Action | Shortcut |
 | --- | --- |
 | Start or stop recording | `Ctrl/Cmd+Shift+Space` (default, configurable in Settings) |
-| Mark a moment while recording | `Ctrl/Cmd+Shift+H` (only active while recording) |
+| Mark a moment while recording | `Ctrl/Cmd+Shift+H` (default, configurable in Settings, only active while recording) |
 | Command palette | `Ctrl/Cmd+K` |
 
 ---

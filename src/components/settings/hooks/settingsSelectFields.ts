@@ -8,6 +8,20 @@ export const selectFields = (
   onValueChange: (key: keyof AppSettingsUpdate) => (value: string) => void
 ): SettingsSelectField[] => [
   {
+    key: 'outputLanguage',
+    label: 'AI output language',
+    value: draft.value.outputLanguage,
+    options: [
+      { value: 'vi', label: 'Tiếng Việt' },
+      { value: 'en', label: 'English' }
+    ],
+    onValueChange: onValueChange('outputLanguage'),
+    hint: {
+      tone: 'muted',
+      text: 'Summaries, titles, follow-up emails and Ask answers are written in this language. Tiếng Việt keeps common English keywords (deadline, API, sprint). Transcripts stay in the spoken language.'
+    }
+  },
+  {
     key: 'transcriptionEngine',
     label: 'Transcription engine',
     value: draft.value.transcriptionEngine,

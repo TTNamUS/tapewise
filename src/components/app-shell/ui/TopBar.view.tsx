@@ -38,13 +38,15 @@ export const TopBar = ({ shell }: TopBarProps): JSX.Element => (
         actions={{
           onStart: shell.actions.startRecording,
           onStop: shell.actions.stopRecording,
-          onMark: shell.actions.markMoment
+          onMark: shell.actions.markMoment,
+          onToggleMicrophone: shell.actions.toggleMicrophone
         }}
         data={{
           elapsedLabel: shell.data.elapsedLabel,
           hotkey: shell.data.hotkey,
           highlightHotkey: shell.data.highlightHotkey,
-          markedLabel: shell.data.markedLabel
+          markedLabel: shell.data.markedLabel,
+          micMuted: shell.data.micMuted
         }}
         status={{ isRecording: shell.status.isRecording, loading: shell.status.loading }}
       />

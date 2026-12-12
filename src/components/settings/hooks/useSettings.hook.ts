@@ -13,6 +13,7 @@ import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
 import {
   buildSettingsUpdate,
   hotkeyFromKeyboardEvent,
+  type SettingsHotkeyCapture,
   settingsDraftChanged
 } from './settings.helpers';
 import { buildSettingsFields } from './settingsFields';
@@ -24,7 +25,7 @@ interface UseSettingsInput {
 
 export const useSettings = ({ setError, setSnapshot }: UseSettingsInput) => {
   const savingSettings = useSignal(false);
-  const recordingHotkey = useSignal(false);
+  const hotkeyCapture = useSignal<SettingsHotkeyCapture>(null);
   const glossaryInput = useSignal('');
   const draft = useSignal<AppSettingsUpdate>(buildSettingsUpdate(appSnapshotSignal.value.settings));
   const validationErrors = useComputed(() =>
@@ -124,14 +125,16 @@ export const useSettings = ({ setError, setSnapshot }: UseSettingsInput) => {
   };
 
   useEffect(() => {
-    if (!recordingHotkey.value) {
+    const capture = hotkeyCapture.value;
+
+    if (!capture) {
       return;
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        recordingHotkey.value = false;
+        hotkeyCapture.value = null;
 
         return;
       }
@@ -145,9 +148,9 @@ export const useSettings = ({ setError, setSnapshot }: UseSettingsInput) => {
       event.preventDefault();
       draft.value = {
         ...draft.value,
-        hotkey: nextHotkey
+        ...(capture === 'recording' ? { hotkey: nextHotkey } : { highlightHotkey: nextHotkey })
       };
-      recordingHotkey.value = false;
+      hotkeyCapture.value = null;
     };
 
     window.addEventListener('keydown', handleKeyDown, { capture: true });
@@ -155,7 +158,7 @@ export const useSettings = ({ setError, setSnapshot }: UseSettingsInput) => {
     return () => {
       window.removeEventListener('keydown', handleKeyDown, { capture: true });
     };
-  }, [recordingHotkey.value]);
+  }, [hotkeyCapture.value]);
 
   return {
     draft,
@@ -163,7 +166,7 @@ export const useSettings = ({ setError, setSnapshot }: UseSettingsInput) => {
     validationErrors,
     hasUnsavedSettings,
     resetDraft,
-    fields: buildSettingsFields(draft, recordingHotkey, glossaryInput),
+    fields: buildSettingsFields(draft, hotkeyCapture, glossaryInput),
     actions: {
       saveSettings,
       clearProviderApiKey,

@@ -15,14 +15,16 @@ use crate::artifacts::{
 };
 use crate::capture::audio::{
     dedupe_capture_devices, is_default_system_source_name, is_system_monitor_device_name,
-    mixed_recording_source, AudioCaptureBackend, FileAudioCaptureBackend, FinalizedSource,
+    mixed_recording_source, AudioCaptureBackend, CaptureResult, FileAudioCaptureBackend,
+    FinalizedSource,
 };
 use crate::domain::types::{
-    AppSettingsUpdate, ArtifactKind, CaptureDeviceInfo, DesktopRuntimeStatus, DiarizationBackend,
-    ModelInventoryItem, OverlayDisplayMode, OverlayPosition, PipelineStageId, PipelineStageStatus,
-    RecordingStatus, SpeakerCountMode, SpeakerRenameInput, TranscriptionEngine, WorkerEvent,
-    WorkerSetupProgress, WorkerSetupStatus,
+    AppSettings, AppSettingsUpdate, ArtifactKind, CaptureDeviceInfo, DesktopRuntimeStatus,
+    DiarizationBackend, ModelInventoryItem, OverlayDisplayMode, OverlayPosition, PipelineStageId,
+    PipelineStageStatus, RecordingStatus, SpeakerCountMode, SpeakerRenameInput,
+    TranscriptionEngine, WorkerEvent, WorkerSetupProgress, WorkerSetupStatus,
 };
+use crate::settings::language::OutputLanguage;
 use crate::settings::{
     default_settings,
     recommendation::{model_recommendation, ModelRecommendationInput},
@@ -438,6 +440,27 @@ fn transcription_context_normalization_preserves_exact_limit() {
     let context = "a".repeat(4_000);
 
     assert_eq!(normalized_transcription_context(&context), Some(context));
+}
+
+#[test]
+fn the_output_language_defaults_to_vietnamese_and_is_saved() {
+    let database_path = test_database_path("output-language");
+    let mut repository = AppRepository::open(&database_path).unwrap();
+
+    assert_eq!(
+        repository.settings().unwrap().output_language,
+        OutputLanguage::Vietnamese
+    );
+
+    let mut update = settings_update(test_artifact_path("language-records").display().to_string());
+
+    update.output_language = OutputLanguage::English;
+    repository.update_settings(update).unwrap();
+
+    assert_eq!(
+        repository.settings().unwrap().output_language,
+        OutputLanguage::English
+    );
 }
 
 #[test]
@@ -1041,6 +1064,104 @@ fn resume_pipeline_skips_speaker_labels_when_disabled() {
 }
 
 #[test]
+fn interrupted_transcription_waits_for_retry_instead_of_restarting_on_launch() {
+    let mut repository = AppRepository::open(&test_database_path("pipeline-interrupted")).unwrap();
+    let recording = finish_test_recording(&mut repository, "pipeline-interrupted-recording");
+    let job_id =
+        crate::utils::pipeline_job_id(&recording.id, PipelineStageId::Transcription).unwrap();
+
+    enable_local_pipeline(&mut repository, false);
+    repository
+        .update_job(
+            &job_id,
+            PipelineStageStatus::Running,
+            40,
+            "Worker stage running",
+        )
+        .unwrap();
+
+    // App start after a quit in the middle of transcription.
+    repository.interrupt_running_jobs().unwrap();
+    resume_pipeline_jobs(
+        &mut repository,
+        |command, _| Err(format!("{command} must not run before Retry")),
+        |_| Ok(()),
+    )
+    .unwrap();
+    let interrupted = repository
+        .job_for_recording_stage(&recording.id, PipelineStageId::Transcription)
+        .unwrap();
+
+    assert_eq!(interrupted.status, PipelineStageStatus::Failed);
+    assert!(interrupted.message.contains("Retry"));
+    assert_eq!(
+        repository.snapshot().unwrap().recordings[0].status,
+        RecordingStatus::Processing
+    );
+
+    repository.reset_retryable_jobs(&recording.id).unwrap();
+    let queued = repository
+        .job_for_recording_stage(&recording.id, PipelineStageId::Transcription)
+        .unwrap();
+
+    assert_eq!(queued.status, PipelineStageStatus::Pending);
+}
+
+#[test]
+fn failed_speaker_labels_do_not_keep_the_recording_processing() {
+    let mut repository = AppRepository::open(&test_database_path("optional-speakers")).unwrap();
+    let recording = finish_test_recording(&mut repository, "optional-speakers-recording");
+
+    for (stage, status) in [
+        (
+            PipelineStageId::Transcription,
+            PipelineStageStatus::Complete,
+        ),
+        (PipelineStageId::Diarization, PipelineStageStatus::Failed),
+        (PipelineStageId::Summary, PipelineStageStatus::Complete),
+    ] {
+        let job_id = crate::utils::pipeline_job_id(&recording.id, stage).unwrap();
+
+        repository.update_job(&job_id, status, 100, "test").unwrap();
+    }
+    repository
+        .complete_recording_if_pipeline_done(&recording.id)
+        .unwrap();
+
+    assert_eq!(
+        repository.snapshot().unwrap().recordings[0].status,
+        RecordingStatus::Complete
+    );
+}
+
+#[test]
+fn a_failed_summary_still_keeps_the_recording_processing() {
+    let mut repository = AppRepository::open(&test_database_path("required-summary")).unwrap();
+    let recording = finish_test_recording(&mut repository, "required-summary-recording");
+
+    for (stage, status) in [
+        (
+            PipelineStageId::Transcription,
+            PipelineStageStatus::Complete,
+        ),
+        (PipelineStageId::Diarization, PipelineStageStatus::Skipped),
+        (PipelineStageId::Summary, PipelineStageStatus::Failed),
+    ] {
+        let job_id = crate::utils::pipeline_job_id(&recording.id, stage).unwrap();
+
+        repository.update_job(&job_id, status, 100, "test").unwrap();
+    }
+    repository
+        .complete_recording_if_pipeline_done(&recording.id)
+        .unwrap();
+
+    assert_eq!(
+        repository.snapshot().unwrap().recordings[0].status,
+        RecordingStatus::Processing
+    );
+}
+
+#[test]
 fn speaker_label_rename_rewrites_diarization_artifacts() {
     let database_path = test_database_path("speaker-rename");
     let artifact_path = test_artifact_path("speaker-rename-artifacts");
@@ -1188,6 +1309,72 @@ fn shortcut_lifecycle_uses_recording_start_stop_flow() {
     assert!(stopped_snapshot.active_recording.is_none());
     assert!(!stopped_snapshot.desktop.overlay_visible);
     assert_eq!(stopped_snapshot.recordings.len(), 1);
+}
+
+#[derive(Default)]
+struct MuteTrackingCaptureBackend {
+    muted: bool,
+}
+
+impl AudioCaptureBackend for MuteTrackingCaptureBackend {
+    fn start(&mut self, _recording_id: &str, _settings: &AppSettings) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn stop(
+        &mut self,
+        _recording_id: &str,
+        _artifact_directory: &Path,
+    ) -> Result<CaptureResult, String> {
+        Err("stop is not used by this test backend".to_owned())
+    }
+
+    fn set_microphone_muted(&mut self, muted: bool) -> Result<(), String> {
+        self.muted = muted;
+        Ok(())
+    }
+
+    fn microphone_muted(&self) -> bool {
+        self.muted
+    }
+}
+
+#[test]
+fn start_recording_session_mutes_microphone_when_default_enabled() {
+    let database_path = test_database_path("default-mic-mute");
+    let mut repository = AppRepository::open(&database_path).unwrap();
+    let mut capture_backend = MuteTrackingCaptureBackend::default();
+
+    repository
+        .update_settings(settings_update(
+            test_artifact_path("default-mic-mute-records")
+                .display()
+                .to_string(),
+        ))
+        .unwrap();
+
+    start_recording_session(&mut repository, &mut capture_backend).unwrap();
+
+    assert!(capture_backend.microphone_muted());
+}
+
+#[test]
+fn start_recording_session_keeps_microphone_unmuted_when_default_disabled() {
+    let database_path = test_database_path("default-mic-unmute");
+    let mut repository = AppRepository::open(&database_path).unwrap();
+    let mut capture_backend = MuteTrackingCaptureBackend::default();
+
+    let mut update = settings_update(
+        test_artifact_path("default-mic-unmute-records")
+            .display()
+            .to_string(),
+    );
+    update.mic_muted_by_default = false;
+    repository.update_settings(update).unwrap();
+
+    start_recording_session(&mut repository, &mut capture_backend).unwrap();
+
+    assert!(!capture_backend.microphone_muted());
 }
 
 #[test]
@@ -1448,11 +1635,13 @@ fn settings_update(output_directory: String) -> AppSettingsUpdate {
     AppSettingsUpdate {
         output_directory,
         hotkey: "CommandOrControl+Shift+Space".to_owned(),
+        highlight_hotkey: "CommandOrControl+Shift+H".to_owned(),
         overlay_position: OverlayPosition::TopLeft,
         overlay_display_mode: OverlayDisplayMode::Full,
         close_to_tray: true,
         launch_at_login: false,
         microphone_device: "Default microphone".to_owned(),
+        mic_muted_by_default: true,
         system_audio_source: "Default system output".to_owned(),
         sample_rate: 48_000,
         whisper_model: "medium".to_owned(),
@@ -1472,6 +1661,7 @@ fn settings_update(output_directory: String) -> AppSettingsUpdate {
         provider_model: String::new(),
         provider_api_key: None,
         summary_prompt: "Summary".to_owned(),
+        output_language: OutputLanguage::default(),
         transcription_engine: TranscriptionEngine::Local,
         transcription_cloud_base_url: "https://api.openai.com/v1".to_owned(),
         transcription_cloud_model: "whisper-1".to_owned(),

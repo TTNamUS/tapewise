@@ -2,7 +2,6 @@ import { useSignal } from '@preact/signals';
 import { save } from '@tauri-apps/plugin-dialog';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { HIGHLIGHT_HOTKEY } from '../../../services/desktop/highlights.service';
 import {
   audioSourceUrl,
   cleanupRecordingTranscript,
@@ -44,10 +43,13 @@ import {
   activeUtteranceIndex,
   groupUtterances,
   speakerColorClass,
+  TRANSCRIPT_LINE_WINDOW,
   talkTimeShares,
-  utteranceIndexAt
+  utteranceIndexAt,
+  windowUtterances
 } from './transcript.helpers';
 import { useAudioPlayer } from './useAudioPlayer.hook';
+import { useExtraSummaries } from './useExtraSummaries.hook';
 import { useRecordingHighlights } from './useRecordingHighlights.hook';
 import { useRecordingOrganize } from './useRecordingOrganize.hook';
 import { useRecordingShare } from './useRecordingShare.hook';
@@ -177,6 +179,7 @@ export const useRecordingDetail = (id: string) => {
   const player = useAudioPlayer(audioSourceUrl(content.value?.audioPath ?? null));
   const utterances = content.value?.utterances ?? [];
   const focusSeconds = useSignal<number | null>(null);
+  const visibleLineCount = useSignal(TRANSCRIPT_LINE_WINDOW);
   const focusIndex =
     focusSeconds.value === null ? null : utteranceIndexAt(utterances, focusSeconds.value);
 
@@ -206,12 +209,24 @@ export const useRecordingDetail = (id: string) => {
   }, [player.playing]);
 
   useEffect(() => {
-    if (focusIndex !== null) {
-      document
-        .querySelector(`[data-line="${focusIndex}"]`)
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    visibleLineCount.value = TRANSCRIPT_LINE_WINDOW;
+  }, [id]);
+
+  useEffect(() => {
+    if (focusIndex === null) {
+      return;
     }
-  }, [focusIndex, content.value]);
+
+    if (focusIndex >= visibleLineCount.value) {
+      visibleLineCount.value = focusIndex + TRANSCRIPT_LINE_WINDOW;
+
+      return;
+    }
+
+    document
+      .querySelector(`[data-line="${focusIndex}"]`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [focusIndex, content.value, visibleLineCount.value]);
 
   const speakers = recording?.speakerLabels.map((speaker) => speaker.name) ?? [];
   const lineCounts = new Map<string, number>();
@@ -339,6 +354,13 @@ export const useRecordingDetail = (id: string) => {
   };
 
   const organize = useRecordingOrganize(id);
+  const summaries = useExtraSummaries(
+    recording === null ? null : id,
+    templates.value,
+    snapshot.settings.providerBaseUrl.trim() !== '' &&
+      snapshot.settings.providerModel.trim() !== '',
+    announceExport
+  );
   const ask = useAsk({
     recordingId: id,
     aiConfigured:
@@ -354,9 +376,10 @@ export const useRecordingDetail = (id: string) => {
     highlights,
     ask,
     share,
+    summaries,
     data: {
       recording,
-      highlightHotkey: app.data.displayHotkey(HIGHLIGHT_HOTKEY),
+      highlightHotkey: app.data.displayHotkey(snapshot.settings.highlightHotkey),
       dateLabel,
       durationLabel,
       status: recording === null ? ('idle' as const) : recordingRowStatus(recording),
@@ -387,17 +410,19 @@ export const useRecordingDetail = (id: string) => {
         durationLabel: formatClock(share.seconds),
         percent: share.percent
       })),
-      groups: groupUtterances(utterances).map((group) => ({
-        speaker: group.speaker,
-        colorClass: speakerColorClass(speakers, group.speaker),
-        lines: group.lines.map((line) => ({
-          index: line.index,
-          text: line.text,
-          timeLabel: formatClock(line.start),
-          marked: markedLines.has(line.index),
-          onSeek: () => player.playFrom(line.start)
-        }))
-      })),
+      groups: groupUtterances(windowUtterances(utterances, visibleLineCount.value)).map(
+        (group) => ({
+          speaker: group.speaker,
+          colorClass: speakerColorClass(speakers, group.speaker),
+          lines: group.lines.map((line) => ({
+            index: line.index,
+            text: line.text,
+            timeLabel: formatClock(line.start),
+            marked: markedLines.has(line.index),
+            onSeek: () => player.playFrom(line.start)
+          }))
+        })
+      ),
       activeLine:
         (player.available ? activeUtteranceIndex(utterances, player.currentTime) : null) ??
         focusIndex,
@@ -417,11 +442,18 @@ export const useRecordingDetail = (id: string) => {
       })),
       hasUtterances: utterances.length > 0,
       hasCleaned: cleanedUtterances.length > 0,
+      transcriptRemaining: Math.max(
+        utterances.length - visibleLineCount.value,
+        cleanedUtterances.length - visibleLineCount.value,
+        0
+      ),
       cleaning: cleaning.value,
       aiConfigured:
         snapshot.settings.providerBaseUrl.trim() !== '' &&
         snapshot.settings.providerModel.trim() !== '',
-      cleanedGroups: groupUtterances(cleanedUtterances).map((group) => ({
+      cleanedGroups: groupUtterances(
+        windowUtterances(cleanedUtterances, visibleLineCount.value)
+      ).map((group) => ({
         speaker: group.speaker,
         colorClass: speakerColorClass(speakers, group.speaker),
         lines: group.lines.map((line) => ({
@@ -496,6 +528,9 @@ export const useRecordingDetail = (id: string) => {
       },
       onMode: (value: string) => {
         mode.value = value === 'raw' || value === 'cleaned' ? value : 'speaker';
+      },
+      onShowMoreLines: () => {
+        visibleLineCount.value += TRANSCRIPT_LINE_WINDOW;
       },
       onStartTitleEdit: () => {
         titleDraft.value = recording?.title ?? '';

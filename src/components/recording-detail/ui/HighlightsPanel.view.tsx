@@ -66,7 +66,7 @@ export const HighlightsPanel = ({ detail }: HighlightsPanelProps): JSX.Element =
                     aria-label='Save audio clip'
                     onClick={item.onSaveClip}
                     size='iconSm'
-                    title='Save a clip (10 s before to 30 s after)'
+                    title='Save a clip (choose the range)'
                     variant='ghost'
                   >
                     <IconDownload aria-hidden='true' size={14} stroke={1.75} />
@@ -81,6 +81,36 @@ export const HighlightsPanel = ({ detail }: HighlightsPanelProps): JSX.Element =
                   <IconTrash aria-hidden='true' size={14} stroke={1.75} />
                 </Button>
               </div>
+              {item.clipRange === null ? null : (
+                <form
+                  class='flex flex-wrap items-center gap-2 pl-8'
+                  onSubmit={actions.onClipSubmit}
+                >
+                  <Input
+                    aria-label='Clip start'
+                    autofocus
+                    class='h-7 w-24 font-mono text-[12px] tabular-nums'
+                    onInput={actions.onClipStartInput}
+                    value={item.clipRange.startText}
+                  />
+                  <span class='text-[12px] text-ink-3'>to</span>
+                  <Input
+                    aria-label='Clip end'
+                    class='h-7 w-24 font-mono text-[12px] tabular-nums'
+                    onInput={actions.onClipEndInput}
+                    value={item.clipRange.endText}
+                  />
+                  <Button size='sm' type='submit' variant='outline'>
+                    Save clip
+                  </Button>
+                  <Button onClick={actions.onCancelClipEditor} size='sm' variant='ghost'>
+                    Cancel
+                  </Button>
+                  {item.clipRange.error === null ? null : (
+                    <span class='text-[12px] text-rec'>{item.clipRange.error}</span>
+                  )}
+                </form>
+              )}
             </li>
           ))}
         </ul>

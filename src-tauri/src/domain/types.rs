@@ -1,3 +1,4 @@
+use crate::settings::language::OutputLanguage;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use serde::{Deserialize, Serialize};
@@ -241,11 +242,13 @@ pub struct AppSettings {
     pub(crate) output_directory: String,
     pub(crate) database_path: String,
     pub(crate) hotkey: String,
+    pub(crate) highlight_hotkey: String,
     pub(crate) overlay_position: OverlayPosition,
     pub(crate) overlay_display_mode: OverlayDisplayMode,
     pub(crate) close_to_tray: bool,
     pub(crate) launch_at_login: bool,
     pub(crate) microphone_device: String,
+    pub(crate) mic_muted_by_default: bool,
     pub(crate) system_audio_source: String,
     pub(crate) sample_rate: u32,
     pub(crate) whisper_model: String,
@@ -268,6 +271,7 @@ pub struct AppSettings {
     pub(crate) provider_base_url: String,
     pub(crate) provider_model: String,
     pub(crate) summary_prompt: String,
+    pub(crate) output_language: OutputLanguage,
     pub(crate) transcription_engine: TranscriptionEngine,
     pub(crate) transcription_cloud_base_url: String,
     pub(crate) transcription_cloud_model: String,
@@ -297,11 +301,13 @@ pub struct ModelRecommendation {
 pub struct AppSettingsUpdate {
     pub(crate) output_directory: String,
     pub(crate) hotkey: String,
+    pub(crate) highlight_hotkey: String,
     pub(crate) overlay_position: OverlayPosition,
     pub(crate) overlay_display_mode: OverlayDisplayMode,
     pub(crate) close_to_tray: bool,
     pub(crate) launch_at_login: bool,
     pub(crate) microphone_device: String,
+    pub(crate) mic_muted_by_default: bool,
     pub(crate) system_audio_source: String,
     pub(crate) sample_rate: u32,
     pub(crate) whisper_model: String,
@@ -321,6 +327,8 @@ pub struct AppSettingsUpdate {
     pub(crate) provider_model: String,
     pub(crate) provider_api_key: Option<String>,
     pub(crate) summary_prompt: String,
+    #[serde(default)]
+    pub(crate) output_language: OutputLanguage,
     pub(crate) transcription_engine: TranscriptionEngine,
     pub(crate) transcription_cloud_base_url: String,
     pub(crate) transcription_cloud_model: String,
@@ -418,6 +426,8 @@ pub struct TapewiseState {
     pub(crate) capture_backend: Mutex<NativeAudioCaptureBackend>,
     pub(crate) worker_runtime: Mutex<WorkerRuntimeState>,
     pub(crate) pipeline_running: Mutex<bool>,
+    pub(crate) highlight_hotkey: Mutex<String>,
+    pub(crate) recording_overlay_hidden: std::sync::atomic::AtomicBool,
 }
 
 impl TapewiseState {

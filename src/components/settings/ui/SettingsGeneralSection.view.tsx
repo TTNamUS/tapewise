@@ -24,6 +24,14 @@ export const SettingsGeneralSection = (): JSX.Element => {
           {data.hotkey.recording ? 'Press shortcut…' : data.hotkey.displayValue}
         </Button>
       </SettingRow>
+      <SettingRow
+        description='Mark a moment while recording. Leave empty to turn it off.'
+        label={data.highlightHotkey.label}
+      >
+        <Button class='font-mono' onClick={data.highlightHotkey.onCapture} variant='outline'>
+          {data.highlightHotkey.recording ? 'Press shortcut…' : data.highlightHotkey.displayValue}
+        </Button>
+      </SettingRow>
       {data.statusWindowFields.map((field) => (
         <SettingRow key={field.key} label={field.label}>
           <Select

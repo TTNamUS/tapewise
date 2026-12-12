@@ -69,6 +69,8 @@ pub fn run() {
             capture_backend: Mutex::new(NativeAudioCaptureBackend::default()),
             worker_runtime: Mutex::new(WorkerRuntimeState::default()),
             pipeline_running: Mutex::new(false),
+            highlight_hotkey: Mutex::new(String::new()),
+            recording_overlay_hidden: std::sync::atomic::AtomicBool::new(false),
         })
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
@@ -170,6 +172,9 @@ pub fn run() {
             app::commands::summary_tools::set_default_summary_template,
             app::commands::summary_tools::rerun_summary_with_template,
             app::commands::summary_tools::generate_followup_email,
+            app::commands::summary_tools::list_extra_summaries,
+            app::commands::summary_tools::generate_extra_summary,
+            app::commands::summary_tools::delete_extra_summary,
             app::commands::connection::check_cloud_connection,
             app::commands::export::write_text_export,
             app::commands::uninstall::uninstall_local_runtime,
@@ -184,6 +189,9 @@ pub fn run() {
             app::commands::recordings::rename_recording_title,
             app::commands::recordings::rename_speaker_label,
             app::commands::recordings::toggle_recording_from_shortcut,
+            app::commands::microphone::set_microphone_muted,
+            app::commands::microphone::get_microphone_muted,
+            app::commands::overlay::hide_recording_overlay,
             app::commands::content::get_recording_content,
             app::commands::pipeline::resume_pending_jobs,
             app::commands::worker::bootstrap_worker_runtime,
@@ -251,6 +259,9 @@ fn initialize_repository(
 
     repository
         .clear_stale_active_recordings()
+        .map_err(|error| error.to_string())?;
+    repository
+        .interrupt_running_jobs()
         .map_err(|error| error.to_string())?;
 
     let settings = repository.settings().map_err(|error| error.to_string())?;

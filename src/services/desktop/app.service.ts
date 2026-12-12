@@ -67,6 +67,13 @@ export const renameSpeakerLabel = (recordingId: string, speaker: string, replace
 export const toggleRecordingFromShortcut = () =>
   invoke<AppSnapshot>('toggle_recording_from_shortcut');
 
+export const setMicrophoneMuted = (muted: boolean) =>
+  invoke<boolean>('set_microphone_muted', { muted });
+
+export const getMicrophoneMuted = () => invoke<boolean>('get_microphone_muted');
+
+export const hideRecordingOverlay = () => invoke<void>('hide_recording_overlay');
+
 export const resumePendingJobs = () => invoke<AppSnapshot>('resume_pending_jobs');
 
 export const bootstrapWorkerRuntime = () => invoke<AppSnapshot>('bootstrap_worker_runtime');

@@ -1,5 +1,4 @@
-use std::fs;
-use std::path::PathBuf;
+use std::{fs, path::PathBuf};
 
 use tauri::Manager;
 
@@ -12,11 +11,11 @@ use crate::domain::types::*;
 use crate::storage::repository::{AppRepository, NewRecording};
 use crate::utils::{lock_error, unix_timestamp};
 
-use super::highlights::sync_highlight_hotkey;
-use super::overlay::sync_recording_overlay;
+use super::overlay::{clear_recording_overlay_hidden, sync_recording_overlay};
 use super::pipeline::{emit_snapshot_update, spawn_pipeline_processing};
 use super::speaker_labels::rewrite_speaker_label;
 use super::tray::sync_tray_recording_icon;
+use super::{highlights::sync_highlight_hotkey, microphone::start_session_with_default_mute};
 
 #[tauri::command]
 pub async fn start_recording(app: tauri::AppHandle) -> Result<AppSnapshot, String> {
@@ -32,6 +31,7 @@ pub async fn start_recording(app: tauri::AppHandle) -> Result<AppSnapshot, Strin
     .await
     .map_err(|error| format!("Recording start task failed: {error}"))??;
 
+    clear_recording_overlay_hidden(&app);
     sync_recording_overlay(
         &app,
         snapshot.active_recording.is_some(),
@@ -39,7 +39,7 @@ pub async fn start_recording(app: tauri::AppHandle) -> Result<AppSnapshot, Strin
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, true);
-    sync_highlight_hotkey(&app, true);
+    sync_highlight_hotkey(&app, true, &snapshot.settings.highlight_hotkey);
     emit_snapshot_update(&app, &snapshot);
 
     Ok(snapshot)
@@ -66,7 +66,7 @@ pub async fn stop_recording(app: tauri::AppHandle) -> Result<AppSnapshot, String
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, false);
-    sync_highlight_hotkey(&app, false);
+    sync_highlight_hotkey(&app, false, &snapshot.settings.highlight_hotkey);
     emit_snapshot_update(&app, &snapshot);
     spawn_pipeline_processing(app);
 
@@ -239,7 +239,7 @@ pub fn start_recording_session(
     let artifact_directory = artifact_directory(&settings.output_directory, started_at, &title);
 
     fs::create_dir_all(meta_directory(&artifact_directory)).map_err(|error| error.to_string())?;
-    capture_backend.start(&recording_id, &settings)?;
+    start_session_with_default_mute(&recording_id, &settings, capture_backend)?;
 
     let recording = NewRecording {
         id: recording_id.clone(),
@@ -325,6 +325,10 @@ pub async fn toggle_recording_lifecycle_background(
     .await
     .map_err(|error| format!("Recording toggle task failed: {error}"))??;
 
+    if snapshot.active_recording.is_some() {
+        clear_recording_overlay_hidden(&app);
+    }
+
     sync_recording_overlay(
         &app,
         snapshot.active_recording.is_some(),
@@ -332,7 +336,11 @@ pub async fn toggle_recording_lifecycle_background(
         snapshot.settings.overlay_display_mode,
     )?;
     sync_tray_recording_icon(&app, snapshot.active_recording.is_some());
-    sync_highlight_hotkey(&app, snapshot.active_recording.is_some());
+    sync_highlight_hotkey(
+        &app,
+        snapshot.active_recording.is_some(),
+        &snapshot.settings.highlight_hotkey,
+    );
     emit_snapshot_update(&app, &snapshot);
     if snapshot.active_recording.is_none() {
         spawn_pipeline_processing(app);

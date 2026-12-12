@@ -31,7 +31,6 @@ vi.mock('../services/desktop/share.service', () => ({
   writeShareBundle: vi.fn()
 }));
 vi.mock('../services/desktop/highlights.service', () => ({
-  HIGHLIGHT_HOTKEY: 'CommandOrControl+Shift+H',
   addHighlight: vi.fn(),
   deleteHighlight: vi.fn(),
   exportAudioClip: vi.fn(),
@@ -48,6 +47,9 @@ vi.mock('../services/desktop/recording-content.service', () => ({
   getRecordingContent: vi.fn(),
   cleanupRecordingTranscript: vi.fn(),
   generateFollowupEmail: vi.fn(),
+  listExtraSummaries: vi.fn().mockResolvedValue([]),
+  generateExtraSummary: vi.fn(),
+  deleteExtraSummary: vi.fn(),
   listSummaryTemplates: vi.fn(),
   writeTextExport: vi.fn(),
   audioSourceUrl: () => null
@@ -93,7 +95,12 @@ const fake = {
   snapshot: {
     value: {
       recordings: [makeRecording()],
-      settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
+      settings: {
+        summaryEnabled: true,
+        providerBaseUrl: '',
+        providerModel: '',
+        highlightHotkey: 'CommandOrControl+Shift+H'
+      }
     }
   },
   actions: {
@@ -114,7 +121,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   fake.snapshot.value = {
     recordings: [makeRecording()],
-    settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
+    settings: {
+      summaryEnabled: true,
+      providerBaseUrl: '',
+      providerModel: '',
+      highlightHotkey: 'CommandOrControl+Shift+H'
+    }
   };
   vi.mocked(getRecordingContent).mockResolvedValue(content);
   vi.mocked(listSummaryTemplates).mockResolvedValue([
@@ -170,7 +182,12 @@ describe('useRecordingDetail', () => {
     await waitFor(() => expect(result.current.data.hasUtterances).toBe(true));
     fake.snapshot.value = {
       recordings: [makeRecording('complete')],
-      settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
+      settings: {
+        summaryEnabled: true,
+        providerBaseUrl: '',
+        providerModel: '',
+        highlightHotkey: 'CommandOrControl+Shift+H'
+      }
     };
     act(() => rerender({}));
 
@@ -201,7 +218,12 @@ describe('useRecordingDetail', () => {
   it('offers one re-run item per template and re-runs with the chosen one', async () => {
     fake.snapshot.value = {
       recordings: [makeRecording('complete')],
-      settings: { summaryEnabled: true, providerBaseUrl: '', providerModel: '' }
+      settings: {
+        summaryEnabled: true,
+        providerBaseUrl: '',
+        providerModel: '',
+        highlightHotkey: 'CommandOrControl+Shift+H'
+      }
     };
     const { result } = renderHook(() => useRecordingDetail('r1'));
 

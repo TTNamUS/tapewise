@@ -1,4 +1,4 @@
-import { type Signal, useComputed, useSignal } from '@preact/signals';
+import { useComputed, useSignal } from '@preact/signals';
 import { listen } from '@tauri-apps/api/event';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check, type Update } from '@tauri-apps/plugin-updater';
@@ -6,7 +6,6 @@ import { useEffect } from 'preact/hooks';
 import { errorMessage, isTauriRuntime } from '../../app-shell/hooks/appRuntime.helpers';
 
 interface UseUpdatesInput {
-  loading: Signal<boolean>;
   setError: (message: string | null) => void;
 }
 
@@ -23,14 +22,13 @@ interface UpdateToast {
   message: string;
 }
 
-export const useUpdates = ({ loading, setError }: UseUpdatesInput) => {
+export const useUpdates = ({ setError }: UseUpdatesInput) => {
   const updateChecking = useSignal(false);
   const updateInstalling = useSignal(false);
   const updateAvailable = useSignal<Update | null>(null);
   const updateCheckStatus = useSignal<UpdateCheckStatus>('notChecked');
-  const updateStatus = useSignal('Updates have not been checked in this session.');
+  const updateStatus = useSignal('Press Check for updates to look for a new version.');
   const updateToast = useSignal<UpdateToast | null>(null);
-  const initialCheckRequested = useSignal(false);
   const updateNoticeVisible = useComputed(() => updateCheckStatus.value !== 'current');
 
   const applyUpdateCheckResult = (update: Update | null, notify: boolean) => {
@@ -134,17 +132,6 @@ export const useUpdates = ({ loading, setError }: UseUpdatesInput) => {
       void checkForUpdatesListener.then((unlisten) => unlisten());
     };
   }, []);
-
-  useEffect(() => {
-    if (!isTauriRuntime() || initialCheckRequested.value || loading.value) {
-      return;
-    }
-
-    initialCheckRequested.value = true;
-    window.requestAnimationFrame(() => {
-      void runUpdateCheck(false);
-    });
-  }, [loading.value]);
 
   return {
     updateChecking,

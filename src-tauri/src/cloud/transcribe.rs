@@ -1,11 +1,15 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use reqwest::blocking::multipart::{Form, Part};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::artifacts::{meta_directory, raw_segments_path, raw_transcript_path, raw_words_path};
 use crate::cloud::audio::{chunk_at, AudioChunk, FINE_WINDOW_SECONDS, LONG_WINDOW_SECONDS};
+use crate::cloud::checkpoint::{self, Checkpoint};
+use crate::cloud::retry::{with_retries, RequestFailure, RETRY_DELAYS};
 use crate::cloud::{authorized, endpoint, http_client, read_json_response};
 use crate::diarization::{load_mono_16k_samples, TranscriptSegment, TranscriptWord};
 
@@ -20,7 +24,7 @@ pub(crate) struct CloudTranscriptionConfig {
     pub(crate) context: Option<String>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct CloudTranscript {
     pub(crate) segments: Vec<TranscriptSegment>,
     pub(crate) words: Vec<TranscriptWord>,
@@ -33,9 +37,23 @@ pub(crate) struct CloudTranscriptPaths {
     pub(crate) transcript: PathBuf,
 }
 
+/// Uploads the audio chunk by chunk. Progress is written to `checkpoint_path`
+/// after every chunk, so calling this again for the same audio and settings
+/// continues where a failed run stopped. The caller clears the checkpoint once
+/// the transcript artifacts are written.
 pub(crate) fn transcribe_audio(
     config: &CloudTranscriptionConfig,
     audio_path: &Path,
+    checkpoint_path: &Path,
+) -> Result<CloudTranscript, String> {
+    transcribe_audio_with_retries(config, audio_path, checkpoint_path, &RETRY_DELAYS)
+}
+
+pub(crate) fn transcribe_audio_with_retries(
+    config: &CloudTranscriptionConfig,
+    audio_path: &Path,
+    checkpoint_path: &Path,
+    retry_delays: &[Duration],
 ) -> Result<CloudTranscript, String> {
     if !audio_path.exists() {
         return Err(format!(
@@ -46,13 +64,27 @@ pub(crate) fn transcribe_audio(
 
     let client = http_client()?;
     let samples = load_mono_16k_samples(audio_path)?;
-    let mut transcript = CloudTranscript::default();
-    let mut window = LONG_WINDOW_SECONDS;
-    let mut start = 0;
+    let fingerprint = checkpoint::fingerprint(config, samples.len());
+    let resumed = checkpoint::load(checkpoint_path, &fingerprint, samples.len());
+    let (mut transcript, mut window, mut start) = match resumed {
+        Some(saved) => (saved.transcript, saved.window_seconds, saved.next_sample),
+        None => (CloudTranscript::default(), LONG_WINDOW_SECONDS, 0),
+    };
+    let save_progress = |transcript: &CloudTranscript, window: usize, next_sample: usize| {
+        let progress = Checkpoint {
+            fingerprint: fingerprint.clone(),
+            window_seconds: window,
+            next_sample,
+            transcript: transcript.clone(),
+        };
+
+        // A failed checkpoint write must not fail the transcription itself.
+        let _ = checkpoint::save(checkpoint_path, &progress);
+    };
 
     while start < samples.len() {
         let (chunk, end) = chunk_at(&samples, start, window)?;
-        let response = request_chunk(&client, config, &chunk)?;
+        let response = with_retries(retry_delays, || request_chunk(&client, config, &chunk))?;
 
         if window == LONG_WINDOW_SECONDS
             && !has_timestamps(&response)
@@ -60,11 +92,13 @@ pub(crate) fn transcribe_audio(
         {
             // Text-only server: redo this stretch in short windows for timestamps.
             window = FINE_WINDOW_SECONDS;
+            save_progress(&transcript, window, start);
             continue;
         }
 
         append_response(&mut transcript, &response, &chunk);
         start = end;
+        save_progress(&transcript, window, start);
     }
 
     Ok(transcript)
@@ -85,11 +119,11 @@ fn request_chunk(
     client: &reqwest::blocking::Client,
     config: &CloudTranscriptionConfig,
     chunk: &AudioChunk,
-) -> Result<Value, String> {
+) -> Result<Value, RequestFailure> {
     let file = Part::bytes(chunk.wav.clone())
         .file_name("recording.wav")
         .mime_str("audio/wav")
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| RequestFailure::fatal(error.to_string()))?;
     let mut form = Form::new()
         .part("file", file)
         .text("model", config.model.clone());
@@ -116,9 +150,16 @@ fn request_chunk(
     )
     .multipart(form)
     .send()
-    .map_err(|error| format!("Cloud transcription request failed: {error}"))?;
+    .map_err(|error| {
+        RequestFailure::retryable(format!("Cloud transcription request failed: {error}"))
+    })?;
+    let status = response.status();
+    let retryable = !status.is_client_error() || matches!(status.as_u16(), 408 | 429);
 
-    read_json_response(response, "Cloud transcription")
+    read_json_response(response, "Cloud transcription").map_err(|message| match retryable {
+        true => RequestFailure::retryable(message),
+        false => RequestFailure::fatal(message),
+    })
 }
 
 pub(crate) fn supports_timestamps(model: &str) -> bool {

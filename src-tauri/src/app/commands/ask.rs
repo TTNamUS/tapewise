@@ -173,7 +173,13 @@ pub async fn ask_question(app: tauri::AppHandle, input: AskInput) -> Result<AskA
                     scope_context(&mut repository, &scope, &question, divisor)?,
                 )
             };
-            let messages = build_messages(context.library, &context.text, &history, &question);
+            let messages = build_messages(
+                context.library,
+                chat.language,
+                &context.text,
+                &history,
+                &question,
+            );
             let text = chat_completion_stream(&chat, &messages, ANSWER_TEMPERATURE, |delta| {
                 let _ = app.emit(
                     "ask-delta",

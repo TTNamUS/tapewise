@@ -1,11 +1,16 @@
+pub(crate) mod language;
+#[cfg(test)]
+mod language_tests;
 pub(crate) mod recommendation;
 
 use std::path::Path;
 
 use crate::domain::types::*;
 use crate::utils::{default_model_storage_root, default_records_root, option_number_to_string};
+use language::OutputLanguage;
 pub(crate) const DEFAULT_SUMMARY_PROMPT: &str =
     "Summarize the conversation. Then provide bullet lists for decisions and action items.";
+
 pub(crate) const SUMMARY_PROVIDER_API_KEY_SETTING: &str = "providerApiKey";
 pub(crate) const HUGGING_FACE_TOKEN_SETTING: &str = "huggingFaceToken";
 pub(crate) const TRANSCRIPTION_CLOUD_API_KEY_SETTING: &str = "transcriptionCloudApiKey";
@@ -17,11 +22,13 @@ pub(crate) fn default_settings(database_path: &Path) -> AppSettings {
         output_directory: default_records_root(),
         database_path: database_path.display().to_string(),
         hotkey: "CommandOrControl+Shift+Space".to_owned(),
+        highlight_hotkey: crate::highlights::DEFAULT_HIGHLIGHT_HOTKEY.to_owned(),
         overlay_position: OverlayPosition::TopLeft,
         overlay_display_mode: OverlayDisplayMode::Full,
         close_to_tray: true,
         launch_at_login: false,
         microphone_device: "Default microphone".to_owned(),
+        mic_muted_by_default: true,
         system_audio_source: "Default system output".to_owned(),
         sample_rate: 48_000,
         whisper_model: "small".to_owned(),
@@ -49,6 +56,7 @@ pub(crate) fn default_settings(database_path: &Path) -> AppSettings {
         provider_base_url: "https://api.openai.com/v1".to_owned(),
         provider_model: String::new(),
         summary_prompt: DEFAULT_SUMMARY_PROMPT.to_owned(),
+        output_language: OutputLanguage::default(),
         transcription_engine: TranscriptionEngine::None,
         transcription_cloud_base_url: DEFAULT_CLOUD_BASE_URL.to_owned(),
         transcription_cloud_model: DEFAULT_CLOUD_TRANSCRIPTION_MODEL.to_owned(),
@@ -79,6 +87,7 @@ pub(crate) fn settings_pairs(
     vec![
         ("outputDirectory", input.output_directory.clone()),
         ("hotkey", input.hotkey.clone()),
+        ("highlightHotkey", input.highlight_hotkey.clone()),
         (
             "overlayPosition",
             serde_json::to_string(&input.overlay_position).unwrap_or_default(),
@@ -90,6 +99,7 @@ pub(crate) fn settings_pairs(
         ("closeToTray", input.close_to_tray.to_string()),
         ("launchAtLogin", input.launch_at_login.to_string()),
         ("microphoneDevice", input.microphone_device.clone()),
+        ("micMutedByDefault", input.mic_muted_by_default.to_string()),
         ("systemAudioSource", input.system_audio_source.clone()),
         ("sampleRate", input.sample_rate.to_string()),
         ("whisperModel", input.whisper_model.clone()),
@@ -137,6 +147,10 @@ pub(crate) fn settings_pairs(
         ("providerBaseUrl", input.provider_base_url.clone()),
         ("providerModel", input.provider_model.clone()),
         ("summaryPrompt", input.summary_prompt.clone()),
+        (
+            "outputLanguage",
+            serde_json::to_string(&input.output_language).unwrap_or_default(),
+        ),
         (
             "transcriptionEngine",
             serde_json::to_string(&input.transcription_engine).unwrap_or_default(),
