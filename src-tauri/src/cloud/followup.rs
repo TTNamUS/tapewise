@@ -7,7 +7,7 @@ use crate::cloud::chat::{chat_completion, ChatEndpoint};
 const TRANSCRIPT_CHAR_LIMIT: usize = 8_000;
 const SYSTEM_PROMPT: &str = "You write concise, friendly follow-up emails after meetings. \
 Include the key decisions and the action items with owners and dates when they are known. \
-Write in the language of the meeting. Reply with the email body only: no subject line, no preamble, no commentary.";
+Reply with the email body only: no subject line, no preamble, no commentary.";
 
 /// Drafts a follow-up email from the summary (or the start of the transcript).
 pub(crate) fn draft_followup(
@@ -15,7 +15,8 @@ pub(crate) fn draft_followup(
     artifact_directory: &Path,
 ) -> Result<String, String> {
     let material = material_for(artifact_directory)?;
-    let reply = chat_completion(chat, SYSTEM_PROMPT, &material, 0.4)?;
+    let system = format!("{SYSTEM_PROMPT} {}", chat.language.instruction());
+    let reply = chat_completion(chat, &system, &material, 0.4)?;
     let email = clean_followup(&reply);
 
     match email.is_empty() {

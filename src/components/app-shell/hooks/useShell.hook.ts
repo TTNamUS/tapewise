@@ -1,7 +1,8 @@
 import { useSignal } from '@preact/signals';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect } from 'preact/hooks';
-import { HIGHLIGHT_HOTKEY, markHighlight } from '../../../services/desktop/highlights.service';
+import { getMicrophoneMuted, setMicrophoneMuted } from '../../../services/desktop/app.service';
+import { markHighlight } from '../../../services/desktop/highlights.service';
 import { paletteStore } from '../../../stores/palette.store';
 import type { HighlightAdded } from '../../../types/desktop';
 import { formatClock } from '../../../utils/format';
@@ -20,6 +21,44 @@ export const useShell = () => {
   const elapsed = useElapsedSeconds(snapshot.activeRecording?.startedAt ?? null);
 
   const marked = useSignal<string | null>(null);
+  const micMuted = useSignal(false);
+
+  useEffect(() => {
+    if (!('__TAURI_INTERNALS__' in window)) {
+      return;
+    }
+
+    const muteChanged = listen<boolean>('microphone-mute-changed', (event) => {
+      micMuted.value = event.payload;
+    });
+
+    return () => {
+      void muteChanged.then((unlisten) => unlisten());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!('__TAURI_INTERNALS__' in window)) {
+      return;
+    }
+    if (!isRecording) {
+      micMuted.value = false;
+      return;
+    }
+
+    let active = true;
+    void getMicrophoneMuted()
+      .then((muted) => {
+        if (active) {
+          micMuted.value = muted;
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [isRecording]);
 
   useEffect(() => {
     if (!('__TAURI_INTERNALS__' in window)) {
@@ -60,8 +99,9 @@ export const useShell = () => {
       },
       paletteHotkey: app.data.displayHotkey('CommandOrControl+K'),
       hotkey: app.data.displayHotkey(snapshot.settings.hotkey),
-      highlightHotkey: app.data.displayHotkey(HIGHLIGHT_HOTKEY),
+      highlightHotkey: app.data.displayHotkey(snapshot.settings.highlightHotkey),
       markedLabel: marked.value,
+      micMuted: micMuted.value,
       worker: workerPillInfo(snapshot.desktop, snapshot.settings),
       elapsedLabel: formatClock(elapsed),
       themeIsDark: theme.resolved === 'dark'
@@ -92,6 +132,17 @@ export const useShell = () => {
             marked.value = null;
           }, 2500);
         });
+      },
+      toggleMicrophone: () => {
+        const next = !micMuted.value;
+        micMuted.value = next;
+        void setMicrophoneMuted(next)
+          .then((applied) => {
+            micMuted.value = applied;
+          })
+          .catch(() => {
+            micMuted.value = !next;
+          });
       },
       saveSettings: app.actions.saveSettings,
       discardSettings: app.actions.discardSettings,

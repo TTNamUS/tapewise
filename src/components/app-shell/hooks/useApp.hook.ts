@@ -56,10 +56,7 @@ export const useApp = () => {
     setError,
     setSnapshot
   });
-  const updates = useUpdates({
-    loading,
-    setError
-  });
+  const updates = useUpdates({ setError });
   const navigation = useAppNavigation({
     hasUnsavedSettings: settings.hasUnsavedSettings,
     resetSettingsDraft

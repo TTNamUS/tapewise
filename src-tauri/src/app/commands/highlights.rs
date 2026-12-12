@@ -6,7 +6,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::artifacts::mixed_audio_path;
 use crate::domain::types::*;
-use crate::highlights::{clean_note, elapsed_seconds, is_clip_path, write_clip, HIGHLIGHT_HOTKEY};
+use crate::highlights::{clean_note, elapsed_seconds, is_clip_path, write_clip};
 use crate::storage::repository::{AppRepository, Highlight};
 use crate::utils::unix_timestamp;
 
@@ -172,16 +172,31 @@ pub async fn export_audio_clip(app: tauri::AppHandle, input: ClipInput) -> Resul
 }
 
 /// The highlight hotkey is only claimed while a recording is running.
-pub fn sync_highlight_hotkey(app: &tauri::AppHandle, recording: bool) {
+/// An empty `hotkey` disables the shortcut.
+pub fn sync_highlight_hotkey(app: &tauri::AppHandle, recording: bool, hotkey: &str) {
+    let state = app.state::<TapewiseState>();
     let shortcuts = app.global_shortcut();
+    let previous = state
+        .highlight_hotkey
+        .lock()
+        .map(|guard| guard.clone())
+        .unwrap_or_default();
 
-    let _ = shortcuts.unregister(HIGHLIGHT_HOTKEY);
+    if !previous.is_empty() {
+        let _ = shortcuts.unregister(previous.as_str());
+    }
 
-    if !recording {
+    let trimmed = hotkey.trim();
+
+    if !recording || trimmed.is_empty() {
+        if let Ok(mut guard) = state.highlight_hotkey.lock() {
+            *guard = String::new();
+        }
+
         return;
     }
 
-    let _ = shortcuts.on_shortcut(HIGHLIGHT_HOTKEY, |app, _shortcut, event| {
+    let registration = shortcuts.on_shortcut(trimmed, |app, _shortcut, event| {
         if event.state != ShortcutState::Pressed {
             return;
         }
@@ -194,4 +209,14 @@ pub fn sync_highlight_hotkey(app: &tauri::AppHandle, recording: bool) {
             let _ = mark_highlight(app.clone(), state);
         });
     });
+
+    let registered = registration.is_ok();
+
+    if registered {
+        let mut guard = state
+            .highlight_hotkey
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        *guard = trimmed.to_owned();
+    }
 }

@@ -11,6 +11,7 @@ import {
   normalizeGlossaryEntries,
   type SettingsFolderField,
   type SettingsGlossaryField,
+  type SettingsHotkeyCapture,
   type SettingsHotkeyField,
   type SettingsNumberField,
   type SettingsSelectField,
@@ -21,7 +22,7 @@ import { selectFields, speakerCountField } from './settingsSelectFields';
 
 export const buildSettingsFields = (
   draft: Signal<AppSettingsUpdate>,
-  recordingHotkey: Signal<boolean>,
+  hotkeyCapture: Signal<SettingsHotkeyCapture>,
   glossaryInput: Signal<string>
 ) => {
   const inputHandlers = createInputHandlers(draft);
@@ -29,7 +30,14 @@ export const buildSettingsFields = (
   return {
     folderFields: folderFields(draft),
     glossaryField: glossaryField(draft, glossaryInput),
-    hotkeyField: hotkeyField(draft, recordingHotkey),
+    hotkeyField: hotkeyField(draft, hotkeyCapture, 'hotkey', 'recording', 'Global hotkey'),
+    highlightHotkeyField: hotkeyField(
+      draft,
+      hotkeyCapture,
+      'highlightHotkey',
+      'highlight',
+      'Highlight hotkey'
+    ),
     huggingFaceTokenField: {
       key: 'huggingFaceToken',
       label: 'Hugging Face token',
@@ -177,16 +185,23 @@ const folderSelectHandler =
 
 const hotkeyField = (
   draft: Signal<AppSettingsUpdate>,
-  recordingHotkey: Signal<boolean>
-): SettingsHotkeyField => ({
-  label: 'Global hotkey',
-  value: draft.value.hotkey,
-  displayValue: displayHotkey(draft.value.hotkey),
-  recording: recordingHotkey.value,
-  onCapture: () => {
-    recordingHotkey.value = true;
-  }
-});
+  hotkeyCapture: Signal<SettingsHotkeyCapture>,
+  key: 'hotkey' | 'highlightHotkey',
+  capture: Exclude<SettingsHotkeyCapture, null>,
+  label: string
+): SettingsHotkeyField => {
+  const value = draft.value[key];
+
+  return {
+    label,
+    value,
+    displayValue: value.trim() === '' ? 'Off' : displayHotkey(value),
+    recording: hotkeyCapture.value === capture,
+    onCapture: () => {
+      hotkeyCapture.value = capture;
+    }
+  };
+};
 
 const textFields = (
   draft: Signal<AppSettingsUpdate>,
@@ -340,6 +355,15 @@ const toggles = (draft: Signal<AppSettingsUpdate>) => ({
       draft.value = {
         ...draft.value,
         launchAtLogin: checked
+      };
+    }
+  },
+  micMutedByDefault: {
+    checked: draft.value.micMutedByDefault,
+    onCheckedChange: (checked: boolean) => {
+      draft.value = {
+        ...draft.value,
+        micMutedByDefault: checked
       };
     }
   },

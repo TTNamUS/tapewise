@@ -41,6 +41,7 @@ vi.mock('../services/desktop/app.service', () => ({
   clearSummaryProviderApiKey: vi.fn(),
   deleteRecording: vi.fn(),
   getAppSnapshot: vi.fn(),
+  getMicrophoneMuted: vi.fn(),
   installTranscriptionModel: vi.fn(),
   openLocalPath: vi.fn(),
   refreshModelInventory: vi.fn(),
@@ -48,6 +49,7 @@ vi.mock('../services/desktop/app.service', () => ({
   renameSpeakerLabel: vi.fn(),
   rerunSummaryJob: vi.fn(),
   retryRecordingJobs: vi.fn(),
+  setMicrophoneMuted: vi.fn(),
   setupDiarizationRuntime: vi.fn(),
   skipDiarizationSetup: vi.fn(),
   startRecording: vi.fn(),
@@ -61,11 +63,13 @@ const baseSettings: AppSettings = {
   outputDirectory: '/tmp/tapewise/records',
   databasePath: '/tmp/tapewise/tapewise.sqlite',
   hotkey: 'CommandOrControl+Shift+Space',
+  highlightHotkey: 'CommandOrControl+Shift+H',
   overlayPosition: 'topLeft',
   overlayDisplayMode: 'full',
   closeToTray: true,
   launchAtLogin: false,
   microphoneDevice: 'Default microphone',
+  micMutedByDefault: true,
   systemAudioSource: 'Default system output',
   sampleRate: 48000,
   whisperModel: 'medium',
@@ -92,6 +96,7 @@ const baseSettings: AppSettings = {
   providerBaseUrl: 'https://api.openai.com/v1',
   providerModel: '',
   summaryPrompt: 'Summary',
+  outputLanguage: 'vi',
   transcriptionEngine: 'local',
   transcriptionCloudBaseUrl: 'https://api.openai.com/v1',
   transcriptionCloudModel: 'whisper-1',
@@ -280,33 +285,28 @@ describe('useApp hook', () => {
     expect(bootstrapWorkerRuntime).toHaveBeenCalledTimes(1);
     expect(result.current.data.setupProgress.value.status).toBe('ready');
   });
-  it('checks for updates once after the main app is ready', async () => {
+  it('never checks for updates on its own, only when asked', async () => {
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {}
     });
-    appSnapshotSignal.value = makeSnapshot({
-      desktop: {
-        ...makeSnapshot().desktop,
-        workerSetupStatus: 'missing',
-        workerSetupStep: '',
-        workerSetupError: null
-      },
-      settings: {
-        ...baseSettings,
-        databasePath: ''
-      }
-    });
-
     vi.mocked(getAppSnapshot).mockResolvedValue(makeSnapshot());
+    vi.mocked(check).mockResolvedValue(null);
 
-    renderHook(() => useApp());
-
-    expect(check).not.toHaveBeenCalled();
+    const { result } = renderHook(() => useApp());
 
     await waitFor(() => {
-      expect(check).toHaveBeenCalledTimes(1);
+      expect(getAppSnapshot).toHaveBeenCalled();
     });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(check).not.toHaveBeenCalled();
+    expect(result.current.data.updateStatus.value).toBe(
+      'Press Check for updates to look for a new version.'
+    );
+    expect(result.current.data.updateNoticeVisible.value).toBe(true);
   });
 
   it('hides the dashboard update notice after a successful current-version check', async () => {
@@ -319,13 +319,13 @@ describe('useApp hook', () => {
 
     const { result } = renderHook(() => useApp());
 
-    expect(result.current.data.updateNoticeVisible.value).toBe(true);
-
-    await waitFor(() => {
-      expect(result.current.data.updateNoticeVisible.value).toBe(false);
+    await act(async () => {
+      await result.current.actions.checkForUpdates();
     });
+
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(result.current.data.updateNoticeVisible.value).toBe(false);
     expect(result.current.data.updateStatus.value).toBe('Tapewise is up to date.');
-    expect(result.current.data.updateToast.value).toBeNull();
   });
 
   it('shows a toast after a manual successful update check', async () => {
@@ -338,16 +338,13 @@ describe('useApp hook', () => {
 
     const { result } = renderHook(() => useApp());
 
-    await waitFor(() => {
-      expect(check).toHaveBeenCalledTimes(1);
-    });
     expect(result.current.data.updateToast.value).toBeNull();
 
     await act(async () => {
       await result.current.actions.checkForUpdates();
     });
 
-    expect(check).toHaveBeenCalledTimes(2);
+    expect(check).toHaveBeenCalledTimes(1);
     expect(result.current.data.updateToast.value).toEqual({
       message: 'Tapewise is up to date.'
     });
@@ -374,14 +371,16 @@ describe('useApp hook', () => {
 
     const { result } = renderHook(() => useApp());
 
-    await waitFor(() => {
-      expect(result.current.data.updateAvailable.value).toBe(update);
+    await act(async () => {
+      await result.current.actions.checkForUpdates();
     });
+
+    expect(result.current.data.updateAvailable.value).toBe(update);
     expect(result.current.data.updateNoticeVisible.value).toBe(true);
     expect(result.current.data.updateStatus.value).toBe('Version 0.2.0 is available.');
   });
 
-  it('keeps the dashboard update notice visible when update checks fail', async () => {
+  it('shows the failure only when a manual update check fails', async () => {
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {}
@@ -392,12 +391,15 @@ describe('useApp hook', () => {
 
     const { result } = renderHook(() => useApp());
 
-    await waitFor(() => {
-      expect(result.current.data.updateStatus.value).toBe('update server unavailable');
+    expect(result.current.status.error.value).toBeNull();
+
+    await act(async () => {
+      await result.current.actions.checkForUpdates();
     });
+
+    expect(result.current.data.updateStatus.value).toBe('update server unavailable');
     expect(result.current.data.updateNoticeVisible.value).toBe(true);
   });
-
   it('starts recording and applies the returned snapshot', async () => {
     const activeRecording = { ...makeRecording('recording-active'), status: 'recording' as const };
 
@@ -728,6 +730,31 @@ describe('useApp hook', () => {
 
     expect(result.current.settings.draft.value.hotkey).toBe('CommandOrControl+Shift+K');
     expect(result.current.settings.hotkeyField.recording).toBe(false);
+  });
+
+  it('captures the next keypress as the highlight hotkey', async () => {
+    vi.mocked(getAppSnapshot).mockResolvedValue(makeSnapshot());
+
+    const { result } = renderHook(() => useApp());
+
+    await waitFor(() => {
+      expect(result.current.settings.highlightHotkeyField.value).toBe('CommandOrControl+Shift+H');
+    });
+    act(() => {
+      result.current.settings.highlightHotkeyField.onCapture();
+    });
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'j',
+          ctrlKey: true,
+          shiftKey: true
+        })
+      );
+    });
+
+    expect(result.current.settings.draft.value.highlightHotkey).toBe('CommandOrControl+Shift+J');
+    expect(result.current.settings.highlightHotkeyField.recording).toBe(false);
   });
 
   it('keeps the user on settings when unsaved changes are not discarded', async () => {

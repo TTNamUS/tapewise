@@ -1,8 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { Highlight } from '../../types/desktop';
 
-export const HIGHLIGHT_HOTKEY = 'CommandOrControl+Shift+H';
-
 /** Marks the current moment of the active recording. */
 export const markHighlight = () => invoke<Highlight>('mark_highlight');
 

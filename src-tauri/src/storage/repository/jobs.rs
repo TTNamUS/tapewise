@@ -2,9 +2,56 @@ use rusqlite::params;
 
 use crate::domain::types::*;
 use crate::storage::repository::AppRepository;
-use crate::utils::{enum_value, row_to_pipeline_job, unix_timestamp};
+use crate::utils::{enum_from_value, enum_value, row_to_pipeline_job, unix_timestamp};
+
+pub(crate) const INTERRUPTED_JOB_MESSAGE: &str =
+    "Interrupted when the app closed. Press Retry to resume.";
 
 impl AppRepository {
+    /// Stages still `Running` when the app starts were cut off by a quit or crash
+    /// (nothing runs before startup finishes). They become `Failed` so the user
+    /// decides when to resume, instead of the pipeline restarting them on launch.
+    pub(crate) fn interrupt_running_jobs(&mut self) -> rusqlite::Result<()> {
+        let interrupted: Vec<(String, String, String)> = {
+            let mut statement = self.connection.prepare(
+                "
+                SELECT id, recording_id, stage
+                FROM pipeline_jobs
+                WHERE status = ?1
+                    AND stage != ?2
+                    AND recording_id IN (SELECT id FROM recordings WHERE status = ?3)
+                ",
+            )?;
+            let rows = statement.query_map(
+                params![
+                    enum_value(PipelineStageStatus::Running)?,
+                    enum_value(PipelineStageId::Recording)?,
+                    enum_value(RecordingStatus::Processing)?,
+                ],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )?;
+
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+
+        for (job_id, recording_id, stage) in interrupted {
+            self.update_job(
+                &job_id,
+                PipelineStageStatus::Failed,
+                0,
+                INTERRUPTED_JOB_MESSAGE,
+            )?;
+            self.append_event(
+                &recording_id,
+                enum_from_value(&stage)?,
+                PipelineStageStatus::Failed,
+                INTERRUPTED_JOB_MESSAGE,
+            )?;
+        }
+
+        Ok(())
+    }
+
     pub(crate) fn reset_retryable_jobs(&mut self, recording_id: &str) -> rusqlite::Result<()> {
         let recording = self.recording_by_id(recording_id)?.ok_or_else(|| {
             rusqlite::Error::InvalidParameterName("Recording not found".to_owned())
@@ -160,11 +207,16 @@ impl AppRepository {
             FROM pipeline_jobs
             WHERE recording_id = ?1
                 AND status NOT IN (?2, ?3)
+                AND NOT (stage = ?4 AND status = ?5)
             ",
             params![
                 recording_id,
                 enum_value(PipelineStageStatus::Complete)?,
                 enum_value(PipelineStageStatus::Skipped)?,
+                // Speaker labels are optional: a failed run must not keep the
+                // recording in "Processing" once transcript and summary are done.
+                enum_value(PipelineStageId::Diarization)?,
+                enum_value(PipelineStageStatus::Failed)?,
             ],
             |row| row.get::<_, u32>(0),
         )?;

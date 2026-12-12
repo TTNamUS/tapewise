@@ -9,6 +9,7 @@ mod tests;
 use serde::{Deserialize, Serialize};
 
 use crate::cloud::chat::ChatMessage;
+use crate::settings::language::OutputLanguage;
 
 pub(crate) use context::scope_context;
 pub(crate) use conversations::{
@@ -192,6 +193,7 @@ pub(crate) fn system_prompt(library: bool) -> &'static str {
 /// System prompt, the material, recent turns and the new question as chat messages.
 pub(crate) fn build_messages(
     library: bool,
+    language: OutputLanguage,
     context: &str,
     history: &[AskTurn],
     question: &str,
@@ -200,7 +202,11 @@ pub(crate) fn build_messages(
     // very start, then user/assistant turns that alternate beginning with the user.
     let mut messages = vec![ChatMessage::new(
         "system",
-        &format!("{}\n\nMaterial:\n\n{context}", system_prompt(library)),
+        &format!(
+            "{}\n\n{}\n\nMaterial:\n\n{context}",
+            system_prompt(library),
+            language.instruction()
+        ),
     )];
     let recent = history.len().saturating_sub(MAX_HISTORY_TURNS);
     let question: String = question.trim().chars().take(QUESTION_CHAR_LIMIT).collect();

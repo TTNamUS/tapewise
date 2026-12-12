@@ -10,7 +10,12 @@ import {
   updateHighlightNote
 } from '../../../services/desktop/highlights.service';
 import type { Highlight } from '../../../types/desktop';
-import { clipFileName, clipRangeAround } from '../../../utils/clips';
+import {
+  type ClipRange,
+  clipFileName,
+  clipRangeAround,
+  parseClockInput
+} from '../../../utils/clips';
 import { formatClock } from '../../../utils/format';
 import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
 
@@ -38,6 +43,12 @@ export const useRecordingHighlights = ({
 }: HighlightsInput) => {
   const items = useSignal<Highlight[]>([]);
   const editing = useSignal<{ id: number; draft: string } | null>(null);
+  const clipEditor = useSignal<{
+    id: number;
+    startText: string;
+    endText: string;
+    error: string | null;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,9 +82,7 @@ export const useRecordingHighlights = ({
     }
   };
 
-  const saveClip = async (highlight: Highlight) => {
-    const range = clipRangeAround(highlight.seconds, duration > 0 ? duration : null);
-
+  const saveClip = async (highlight: Highlight, range: ClipRange) => {
     try {
       const path = await save({
         defaultPath: clipFileName(title, highlight.seconds),
@@ -100,6 +109,14 @@ export const useRecordingHighlights = ({
         timeLabel: formatClock(highlight.seconds),
         note: highlight.note,
         draft: editing.value?.id === highlight.id ? editing.value.draft : null,
+        clipRange:
+          clipEditor.value?.id === highlight.id
+            ? {
+                startText: clipEditor.value.startText,
+                endText: clipEditor.value.endText,
+                error: clipEditor.value.error
+              }
+            : null,
         onSeek: () => onSeek(highlight.seconds),
         onEdit: () => {
           editing.value = { id: highlight.id, draft: highlight.note };
@@ -109,7 +126,14 @@ export const useRecordingHighlights = ({
         },
         onSaveClip: audioAvailable
           ? () => {
-              void saveClip(highlight);
+              const range = clipRangeAround(highlight.seconds, duration > 0 ? duration : null);
+
+              clipEditor.value = {
+                id: highlight.id,
+                startText: formatClock(range.start),
+                endText: formatClock(range.end),
+                error: null
+              };
             }
           : null
       }))
@@ -142,6 +166,49 @@ export const useRecordingHighlights = ({
           ))
         ) {
           editing.value = null;
+        }
+      },
+      onClipStartInput: (event: JSX.TargetedEvent<HTMLInputElement>) => {
+        if (clipEditor.value !== null) {
+          clipEditor.value = { ...clipEditor.value, startText: event.currentTarget.value };
+        }
+      },
+      onClipEndInput: (event: JSX.TargetedEvent<HTMLInputElement>) => {
+        if (clipEditor.value !== null) {
+          clipEditor.value = { ...clipEditor.value, endText: event.currentTarget.value };
+        }
+      },
+      onCancelClipEditor: () => {
+        clipEditor.value = null;
+      },
+      onClipSubmit: async (event: JSX.TargetedEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        const current = clipEditor.value;
+
+        if (current === null) {
+          return;
+        }
+
+        const start = parseClockInput(current.startText);
+        const end = parseClockInput(current.endText);
+
+        if (start === null || end === null || start >= end) {
+          clipEditor.value = {
+            ...current,
+            error: 'Use times like 1:05 where the start is before the end.'
+          };
+
+          return;
+        }
+
+        const range = { start, end: duration > 0 ? Math.min(end, duration) : end };
+        const highlight = items.value.find((item) => item.id === current.id);
+
+        clipEditor.value = null;
+
+        if (highlight !== undefined) {
+          await saveClip(highlight, range);
         }
       }
     }

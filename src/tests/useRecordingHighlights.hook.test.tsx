@@ -110,13 +110,24 @@ describe('useRecordingHighlights', () => {
     expect(announce).toHaveBeenCalledWith(false, 'disk is full');
   });
 
-  it('saves a clip around the moment after the user picks a file', async () => {
+  it('opens a clip editor with the default range and saves after the user picks a file', async () => {
     vi.mocked(save).mockResolvedValue('C:/clips/pricing.wav');
     vi.mocked(exportAudioClip).mockResolvedValue(40);
     const { result } = setup();
 
     await waitFor(() => expect(result.current.data.items).toHaveLength(2));
     await act(async () => result.current.data.items[0].onSaveClip?.());
+
+    expect(result.current.data.items[0].clipRange).toEqual({
+      startText: '1:05',
+      endText: '1:45',
+      error: null
+    });
+    expect(save).not.toHaveBeenCalled();
+
+    await act(async () =>
+      result.current.actions.onClipSubmit({ preventDefault: () => undefined } as never)
+    );
 
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ defaultPath: 'Weekly sync 1m15s.wav' })
@@ -125,12 +136,57 @@ describe('useRecordingHighlights', () => {
     expect(announce).toHaveBeenCalledWith(true, 'Saved a 0:40 clip');
   });
 
+  it('saves a custom clip range chosen by the user', async () => {
+    vi.mocked(save).mockResolvedValue('C:/clips/custom.wav');
+    vi.mocked(exportAudioClip).mockResolvedValue(15);
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.data.items).toHaveLength(2));
+    await act(async () => result.current.data.items[0].onSaveClip?.());
+
+    act(() =>
+      result.current.actions.onClipStartInput({ currentTarget: { value: '1:10' } } as never)
+    );
+    act(() => result.current.actions.onClipEndInput({ currentTarget: { value: '1:25' } } as never));
+
+    await act(async () =>
+      result.current.actions.onClipSubmit({ preventDefault: () => undefined } as never)
+    );
+
+    expect(exportAudioClip).toHaveBeenCalledWith('r1', 70, 85, 'C:/clips/custom.wav');
+  });
+
+  it('rejects an inverted or malformed clip range', async () => {
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.data.items).toHaveLength(2));
+    await act(async () => result.current.data.items[0].onSaveClip?.());
+
+    act(() =>
+      result.current.actions.onClipStartInput({ currentTarget: { value: '2:00' } } as never)
+    );
+    act(() => result.current.actions.onClipEndInput({ currentTarget: { value: '1:00' } } as never));
+
+    await act(async () =>
+      result.current.actions.onClipSubmit({ preventDefault: () => undefined } as never)
+    );
+
+    expect(exportAudioClip).not.toHaveBeenCalled();
+    expect(result.current.data.items[0].clipRange?.error).not.toBeNull();
+
+    act(() => result.current.actions.onCancelClipEditor());
+    expect(result.current.data.items[0].clipRange).toBeNull();
+  });
+
   it('does nothing when the save dialog is cancelled and hides clips without audio', async () => {
     vi.mocked(save).mockResolvedValue(null);
     const { result } = setup();
 
     await waitFor(() => expect(result.current.data.items).toHaveLength(2));
     await act(async () => result.current.data.items[0].onSaveClip?.());
+    await act(async () =>
+      result.current.actions.onClipSubmit({ preventDefault: () => undefined } as never)
+    );
     expect(exportAudioClip).not.toHaveBeenCalled();
 
     const silent = setup({ audioAvailable: false });

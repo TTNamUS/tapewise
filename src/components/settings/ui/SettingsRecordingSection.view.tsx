@@ -4,6 +4,7 @@ import { Card } from '../../shared/ui/Card.view';
 import { Input } from '../../shared/ui/Input.view';
 import { Select } from '../../shared/ui/Select.view';
 import { SettingRow } from '../../shared/ui/SettingRow.view';
+import { Switch } from '../../shared/ui/Switch.view';
 import { useSettingsContext } from '../context/SettingsContext';
 
 export const SettingsRecordingSection = (): JSX.Element => {
@@ -21,6 +22,18 @@ export const SettingsRecordingSection = (): JSX.Element => {
           />
         </SettingRow>
       ))}
+      <SettingRow
+        description='Start new recordings with the microphone muted. Unmute any time from the record bar.'
+        label='Mute microphone by default'
+      >
+        <Switch
+          checked={data.toggles.micMutedByDefault.checked}
+          hideLabel
+          onCheckedChange={data.toggles.micMutedByDefault.onCheckedChange}
+        >
+          Mute microphone by default
+        </Switch>
+      </SettingRow>
       {data.sampleRateField === null ? null : (
         <SettingRow description='In hertz.' label={data.sampleRateField.label}>
           <Input

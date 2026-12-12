@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{authorized, endpoint, http_client, read_json_response};
+use crate::settings::language::OutputLanguage;
 
 /// Connection details for an OpenAI-compatible chat completions endpoint.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -11,6 +12,7 @@ pub(crate) struct ChatEndpoint {
     pub(crate) base_url: String,
     pub(crate) model: String,
     pub(crate) api_key: String,
+    pub(crate) language: OutputLanguage,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]

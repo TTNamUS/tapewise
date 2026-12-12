@@ -48,6 +48,7 @@ pub(crate) fn provider_endpoint(repository: &AppRepository) -> Result<ChatEndpoi
         base_url: settings.provider_base_url,
         model: settings.provider_model,
         api_key,
+        language: settings.output_language,
     })
 }
 

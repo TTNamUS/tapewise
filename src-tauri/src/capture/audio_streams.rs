@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cpal::traits::{DeviceTrait, StreamTrait};
@@ -10,6 +11,7 @@ pub(crate) struct CapturedSource {
     pub(crate) _stream: cpal::Stream,
     pub(crate) samples: Arc<Mutex<Vec<i16>>>,
     pub(crate) stream_errors: Arc<Mutex<Vec<String>>>,
+    pub(crate) muted: Arc<AtomicBool>,
     pub(crate) sample_rate: u32,
     pub(crate) channels: u16,
 }
@@ -31,12 +33,14 @@ pub(crate) fn start_native_source(
     let channels = stream_config.channels;
     let samples = Arc::new(Mutex::new(Vec::<i16>::new()));
     let stream_errors = Arc::new(Mutex::new(Vec::<String>::new()));
+    let muted = Arc::new(AtomicBool::new(false));
     let stream = build_input_stream(
         &device,
         config.sample_format(),
         stream_config,
         &samples,
         &stream_errors,
+        &muted,
     )?;
 
     stream
@@ -48,6 +52,7 @@ pub(crate) fn start_native_source(
         _stream: stream,
         samples,
         stream_errors,
+        muted,
         sample_rate,
         channels,
     })
@@ -59,37 +64,38 @@ pub(crate) fn build_input_stream(
     stream_config: cpal::StreamConfig,
     samples: &Arc<Mutex<Vec<i16>>>,
     stream_errors: &Arc<Mutex<Vec<String>>>,
+    muted: &Arc<AtomicBool>,
 ) -> Result<cpal::Stream, String> {
     match sample_format {
         cpal::SampleFormat::F32 => {
-            build_typed_input_stream::<f32>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<f32>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::F64 => {
-            build_typed_input_stream::<f64>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<f64>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::I8 => {
-            build_typed_input_stream::<i8>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<i8>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::I16 => {
-            build_typed_input_stream::<i16>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<i16>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::I32 => {
-            build_typed_input_stream::<i32>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<i32>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::I64 => {
-            build_typed_input_stream::<i64>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<i64>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::U8 => {
-            build_typed_input_stream::<u8>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<u8>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::U16 => {
-            build_typed_input_stream::<u16>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<u16>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::U32 => {
-            build_typed_input_stream::<u32>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<u32>(device, stream_config, samples, stream_errors, muted)
         }
         cpal::SampleFormat::U64 => {
-            build_typed_input_stream::<u64>(device, stream_config, samples, stream_errors)
+            build_typed_input_stream::<u64>(device, stream_config, samples, stream_errors, muted)
         }
         format => Err(format!("Unsupported input sample format: {format:?}")),
     }
@@ -100,18 +106,29 @@ pub(crate) fn build_typed_input_stream<T>(
     stream_config: cpal::StreamConfig,
     samples: &Arc<Mutex<Vec<i16>>>,
     stream_errors: &Arc<Mutex<Vec<String>>>,
+    muted: &Arc<AtomicBool>,
 ) -> Result<cpal::Stream, String>
 where
     T: cpal::SizedSample + ToI16Sample,
 {
     let samples = Arc::clone(samples);
     let stream_errors = Arc::clone(stream_errors);
+    let muted = Arc::clone(muted);
 
     device
         .build_input_stream(
             stream_config,
             move |data: &[T], _info| {
                 if let Ok(mut captured_samples) = samples.lock() {
+                    if muted.load(Ordering::Relaxed) {
+                        // Keep the timeline aligned by recording silence while muted.
+                        for _ in data {
+                            captured_samples.push(0);
+                        }
+
+                        return;
+                    }
+
                     for sample in data {
                         captured_samples.push(sample.to_i16_sample());
                     }

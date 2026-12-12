@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type {
+  ExtraSummary,
   RecordingContent,
   SummaryTemplateInfo,
   SummaryTemplateInput,
@@ -43,3 +44,12 @@ export const deleteSummaryTemplate = (templateId: string) =>
 
 export const setDefaultSummaryTemplate = (templateId: string) =>
   invoke<SummaryTemplateInfo[]>('set_default_summary_template', { templateId });
+
+export const listExtraSummaries = (recordingId: string) =>
+  invoke<ExtraSummary[]>('list_extra_summaries', { input: { recordingId } });
+
+export const generateExtraSummary = (recordingId: string, templateId: string) =>
+  invoke<ExtraSummary[]>('generate_extra_summary', { input: { recordingId, templateId } });
+
+export const deleteExtraSummary = (recordingId: string, templateId: string) =>
+  invoke<ExtraSummary[]>('delete_extra_summary', { input: { recordingId, templateId } });

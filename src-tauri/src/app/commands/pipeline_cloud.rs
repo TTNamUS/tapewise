@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use crate::artifacts::{artifact, mixed_audio_path};
+use crate::cloud::checkpoint::{checkpoint_path, clear as clear_checkpoint};
 use crate::cloud::summarize::{summarize_recording, CloudSummaryConfig};
 use crate::cloud::transcribe::{
     transcribe_audio, write_transcript_artifacts, CloudTranscriptionConfig,
@@ -42,12 +43,20 @@ pub(super) fn run_cloud_transcription_stage(
         context: normalized_transcription_context(&settings.transcription_context),
     };
     let artifact_directory = PathBuf::from(&recording.artifact_directory);
-    let written =
-        transcribe_audio(&config, &mixed_audio_path(&artifact_directory)).and_then(|transcript| {
-            write_transcript_artifacts(&artifact_directory, &recording.title, &transcript)
-        });
+    let checkpoint_file = checkpoint_path(&artifact_directory);
+    let written = transcribe_audio(
+        &config,
+        &mixed_audio_path(&artifact_directory),
+        &checkpoint_file,
+    )
+    .and_then(|transcript| {
+        write_transcript_artifacts(&artifact_directory, &recording.title, &transcript)
+    });
     let paths = match written {
-        Ok(paths) => paths,
+        Ok(paths) => {
+            clear_checkpoint(&checkpoint_file);
+            paths
+        }
         Err(error) => {
             mark_stage_failed(repository, &recording.id, stage, &error)?;
 
@@ -98,6 +107,7 @@ pub(super) fn run_cloud_summary_stage(
         model: settings.provider_model.clone(),
         api_key,
         prompt: summary_prompt_for(repository, recording, &settings.summary_prompt),
+        language: settings.output_language,
     };
     let artifact_directory = PathBuf::from(&recording.artifact_directory);
     let output = match summarize_recording(&config, &artifact_directory) {

@@ -48,10 +48,15 @@ export const Menu = ({
       )}
     </BaseMenu.Trigger>
     <BaseMenu.Portal>
-      <BaseMenu.Positioner align='end' class='z-50 outline-none' sideOffset={4}>
+      <BaseMenu.Positioner
+        align='end'
+        class='z-50 outline-none'
+        collisionPadding={8}
+        sideOffset={4}
+      >
         <BaseMenu.Popup
           finalFocus={restoreFocus}
-          class='min-w-44 rounded-lg border border-line bg-canvas p-1 shadow-float outline-none'
+          class='max-h-(--available-height) min-w-44 max-w-80 overflow-y-auto overscroll-contain rounded-lg border border-line bg-canvas p-1 shadow-float outline-none'
         >
           {items.map((item) => (
             <BaseMenu.Item

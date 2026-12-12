@@ -34,6 +34,8 @@ export interface SettingsHotkeyField {
   onCapture: () => void;
 }
 
+export type SettingsHotkeyCapture = 'recording' | 'highlight' | null;
+
 export interface SettingsGlossaryEntry {
   value: string;
   onRemove: () => void;
@@ -98,11 +100,13 @@ export interface SettingsToggleField {
 export const buildSettingsUpdate = (settings: AppSettings): AppSettingsUpdate => ({
   outputDirectory: settings.outputDirectory,
   hotkey: settings.hotkey,
+  highlightHotkey: settings.highlightHotkey,
   overlayPosition: settings.overlayPosition,
   overlayDisplayMode: settings.overlayDisplayMode,
   closeToTray: settings.closeToTray,
   launchAtLogin: settings.launchAtLogin,
   microphoneDevice: settings.microphoneDevice,
+  micMutedByDefault: settings.micMutedByDefault,
   systemAudioSource: settings.systemAudioSource,
   sampleRate: settings.sampleRate,
   whisperModel: settings.whisperModel,
@@ -122,6 +126,7 @@ export const buildSettingsUpdate = (settings: AppSettings): AppSettingsUpdate =>
   providerModel: settings.providerModel,
   providerApiKey: '',
   summaryPrompt: settings.summaryPrompt,
+  outputLanguage: settings.outputLanguage,
   transcriptionEngine: settings.transcriptionEngine,
   transcriptionCloudBaseUrl: settings.transcriptionCloudBaseUrl,
   transcriptionCloudModel: settings.transcriptionCloudModel,

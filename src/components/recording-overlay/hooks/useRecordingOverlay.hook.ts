@@ -1,7 +1,13 @@
 import { useSignal } from '@preact/signals';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect } from 'preact/hooks';
-import { getAppSnapshot, stopRecording } from '../../../services/desktop/app.service';
+import {
+  getAppSnapshot,
+  getMicrophoneMuted,
+  hideRecordingOverlay,
+  setMicrophoneMuted,
+  stopRecording
+} from '../../../services/desktop/app.service';
 import { appErrorSignal } from '../../../stores/app.store';
 import type { AppSettings, AppSnapshot, HighlightAdded } from '../../../types/desktop';
 import { formatClock } from '../../../utils/format';
@@ -21,7 +27,23 @@ export const useRecordingOverlay = () => {
   const overlaySyncReceived = useSignal(false);
   const startedAt = useSignal<string | null>(null);
   const markedLabel = useSignal<string | null>(null);
+  const micMuted = useSignal(false);
   const elapsed = useElapsedSeconds(startedAt.value);
+
+  const handleToggleMicrophone = async () => {
+    const next = !micMuted.value;
+    micMuted.value = next;
+
+    try {
+      micMuted.value = await setMicrophoneMuted(next);
+    } catch {
+      micMuted.value = !next;
+    }
+  };
+
+  const handleHideOverlay = () => {
+    void hideRecordingOverlay().catch(() => undefined);
+  };
 
   const handleStopRecording = async () => {
     stopping.value = true;
@@ -47,6 +69,14 @@ export const useRecordingOverlay = () => {
         if (!overlaySyncReceived.value) {
           displayMode.value = effectiveDisplayMode(snapshot);
         }
+
+        if (snapshot.activeRecording) {
+          void getMicrophoneMuted()
+            .then((muted) => {
+              micMuted.value = muted;
+            })
+            .catch(() => undefined);
+        }
       })
       .catch(() => undefined);
 
@@ -60,11 +90,22 @@ export const useRecordingOverlay = () => {
         overlaySyncReceived.value = true;
         displayMode.value = event.payload.visible ? event.payload.displayMode : 'none';
 
+        if (event.payload.visible) {
+          void getMicrophoneMuted()
+            .then((muted) => {
+              micMuted.value = muted;
+            })
+            .catch(() => undefined);
+        }
+
         if (!event.payload.visible) {
           stopping.value = false;
         }
       }
     );
+    const muteListener = listen<boolean>('microphone-mute-changed', (event) => {
+      micMuted.value = event.payload;
+    });
 
     let flashTimer = 0;
     const highlightListener = listen<HighlightAdded>('highlight-added', (event) => {
@@ -80,20 +121,24 @@ export const useRecordingOverlay = () => {
       void highlightListener.then((unlisten) => unlisten());
       void snapshotListener.then((unlisten) => unlisten());
       void overlaySyncListener.then((unlisten) => unlisten());
+      void muteListener.then((unlisten) => unlisten());
     };
   }, []);
 
   return {
     data: {
       elapsedLabel: formatClock(elapsed),
-      markedLabel: markedLabel.value
+      markedLabel: markedLabel.value,
+      micMuted: micMuted.value
     },
     status: {
       displayMode,
       stopping
     },
     actions: {
-      stopRecording: handleStopRecording
+      stopRecording: handleStopRecording,
+      toggleMicrophone: handleToggleMicrophone,
+      hideOverlay: handleHideOverlay
     }
   };
 };

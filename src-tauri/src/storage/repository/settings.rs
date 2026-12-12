@@ -4,6 +4,7 @@ use rusqlite::{params, OptionalExtension};
 
 use crate::diarization::SORTFORMER_MODEL_FILE;
 use crate::domain::types::*;
+use crate::highlights::DEFAULT_HIGHLIGHT_HOTKEY;
 use crate::settings::{
     recommendation::current_model_recommendation, settings_pairs, summary_provider_configured_for,
     validate_settings, DEFAULT_CLOUD_BASE_URL, DEFAULT_CLOUD_TRANSCRIPTION_MODEL,
@@ -81,6 +82,7 @@ impl AppRepository {
             output_directory: get_value("outputDirectory", &default_records_root()),
             database_path: self.database_path.display().to_string(),
             hotkey: get_value("hotkey", "CommandOrControl+Shift+Space"),
+            highlight_hotkey: get_value("highlightHotkey", DEFAULT_HIGHLIGHT_HOTKEY),
             overlay_position: serde_json::from_str(&get_value("overlayPosition", "\"topLeft\""))
                 .unwrap_or(OverlayPosition::TopLeft),
             overlay_display_mode: serde_json::from_str(&get_value(
@@ -91,6 +93,7 @@ impl AppRepository {
             close_to_tray: parse_bool(&get_value("closeToTray", "true")),
             launch_at_login: parse_bool(&get_value("launchAtLogin", "false")),
             microphone_device: get_value("microphoneDevice", "Default microphone"),
+            mic_muted_by_default: parse_bool(&get_value("micMutedByDefault", "true")),
             system_audio_source: get_value("systemAudioSource", "Default system output"),
             sample_rate: get_value("sampleRate", "48000").parse().unwrap_or(48_000),
             whisper_model,
@@ -121,6 +124,8 @@ impl AppRepository {
             provider_base_url,
             provider_model,
             summary_prompt: get_value("summaryPrompt", DEFAULT_SUMMARY_PROMPT),
+            output_language: serde_json::from_str(&get_value("outputLanguage", "\"vi\""))
+                .unwrap_or_default(),
             transcription_engine,
             transcription_cloud_base_url: get_value(
                 "transcriptionCloudBaseUrl",

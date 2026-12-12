@@ -30,6 +30,7 @@ fn endpoint(base_url: String) -> ChatEndpoint {
         base_url,
         model: "test".to_owned(),
         api_key: String::new(),
+        language: Default::default(),
     }
 }
 

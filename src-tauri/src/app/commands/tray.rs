@@ -5,6 +5,7 @@ use tauri::{Emitter, Manager};
 
 const TRAY_ID: &str = "tapewise-tray";
 const CHECK_FOR_UPDATES_ITEM_ID: &str = "check-for-updates";
+const SHOW_RECORDING_BAR_ITEM_ID: &str = "show-recording-bar";
 const QUIT_ITEM_ID: &str = "quit";
 const CHECK_FOR_UPDATES_EVENT: &str = "check-for-updates-requested";
 
@@ -16,8 +17,22 @@ pub fn init_tray(app: &tauri::App) -> Result<(), tauri::Error> {
         true,
         None::<&str>,
     )?;
+    let show_recording_bar_item = MenuItem::with_id(
+        app,
+        SHOW_RECORDING_BAR_ITEM_ID,
+        "Show recording bar",
+        true,
+        None::<&str>,
+    )?;
     let quit_item = MenuItem::with_id(app, QUIT_ITEM_ID, "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&check_for_updates_item, &quit_item])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &check_for_updates_item,
+            &show_recording_bar_item,
+            &quit_item,
+        ],
+    )?;
     let _ = TrayIconBuilder::with_id(TRAY_ID)
         .icon(app.default_window_icon().unwrap().clone())
         .menu(&menu)
@@ -40,6 +55,23 @@ pub fn init_tray(app: &tauri::App) -> Result<(), tauri::Error> {
             CHECK_FOR_UPDATES_ITEM_ID => {
                 show_main_window(app);
                 let _ = app.emit(CHECK_FOR_UPDATES_EVENT, ());
+            }
+            SHOW_RECORDING_BAR_ITEM_ID => {
+                let recording = app
+                    .state::<crate::domain::types::TapewiseState>()
+                    .repository()
+                    .and_then(|repository| {
+                        repository
+                            .active_recording()
+                            .map_err(|error| error.to_string())
+                    })
+                    .ok()
+                    .flatten()
+                    .is_some();
+
+                if recording {
+                    let _ = super::overlay::set_recording_overlay_hidden(app, false);
+                }
             }
             QUIT_ITEM_ID => app.exit(0),
             _ => (),

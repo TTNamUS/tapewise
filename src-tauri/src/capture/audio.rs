@@ -45,6 +45,14 @@ pub(crate) trait AudioCaptureBackend {
         recording_id: &str,
         artifact_directory: &Path,
     ) -> Result<CaptureResult, String>;
+
+    fn set_microphone_muted(&mut self, _muted: bool) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn microphone_muted(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]
@@ -71,6 +79,27 @@ pub(crate) struct NativeCaptureSession {
 }
 
 impl AudioCaptureBackend for NativeAudioCaptureBackend {
+    fn set_microphone_muted(&mut self, muted: bool) -> Result<(), String> {
+        use std::sync::atomic::Ordering;
+
+        for session in self.active_recordings.values_mut() {
+            if let Some(microphone) = &session.microphone {
+                microphone.muted.store(muted, Ordering::Relaxed);
+            }
+        }
+
+        Ok(())
+    }
+
+    fn microphone_muted(&self) -> bool {
+        use std::sync::atomic::Ordering;
+
+        self.active_recordings
+            .values()
+            .filter_map(|session| session.microphone.as_ref())
+            .any(|microphone| microphone.muted.load(Ordering::Relaxed))
+    }
+
     fn start(&mut self, recording_id: &str, settings: &AppSettings) -> Result<(), String> {
         if self.active_recordings.contains_key(recording_id) {
             return Err("Capture backend already has an active session".to_owned());

@@ -164,13 +164,11 @@ pub fn skip_diarization_setup(
 
 pub fn refresh_global_hotkey(app: &tauri::AppHandle) -> Result<(), String> {
     let state = app.state::<TapewiseState>();
-    let hotkey = {
+    let (hotkey, highlight_hotkey) = {
         let repository = state.repository()?;
+        let settings = repository.settings().map_err(|error| error.to_string())?;
 
-        repository
-            .settings()
-            .map(|settings| settings.hotkey)
-            .map_err(|error| error.to_string())?
+        (settings.hotkey, settings.highlight_hotkey)
     };
     let status = register_global_hotkey(app, &hotkey);
     let mut repository = state.repository()?;
@@ -179,7 +177,7 @@ pub fn refresh_global_hotkey(app: &tauri::AppHandle) -> Result<(), String> {
         .map_err(|error| error.to_string())?
         .is_some();
 
-    super::highlights::sync_highlight_hotkey(app, recording);
+    super::highlights::sync_highlight_hotkey(app, recording, &highlight_hotkey);
     let mut desktop_status = repository
         .desktop_runtime_status()
         .map_err(|error| error.to_string())?;

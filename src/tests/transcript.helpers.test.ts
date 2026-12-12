@@ -3,8 +3,10 @@ import {
   activeUtteranceIndex,
   groupUtterances,
   speakerColorClass,
+  TRANSCRIPT_LINE_WINDOW,
   talkTimeShares,
-  utteranceIndexAt
+  utteranceIndexAt,
+  windowUtterances
 } from '../components/recording-detail/hooks/transcript.helpers';
 import type { Utterance } from '../types/desktop';
 
@@ -81,5 +83,17 @@ describe('utteranceIndexAt', () => {
 
   it('is null for an empty transcript', () => {
     expect(utteranceIndexAt([], 5)).toBeNull();
+  });
+});
+
+describe('windowUtterances', () => {
+  it('keeps everything when it fits the window', () => {
+    expect(windowUtterances([1, 2, 3], TRANSCRIPT_LINE_WINDOW)).toEqual([1, 2, 3]);
+  });
+
+  it('keeps only the first lines of a long transcript', () => {
+    const all = Array.from({ length: TRANSCRIPT_LINE_WINDOW + 50 }, (_, index) => index);
+
+    expect(windowUtterances(all, TRANSCRIPT_LINE_WINDOW)).toHaveLength(TRANSCRIPT_LINE_WINDOW);
   });
 });

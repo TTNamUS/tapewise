@@ -11,6 +11,13 @@ export interface TranscriptGroup {
   lines: TranscriptLine[];
 }
 
+/** Utterances rendered at once; the rest load through "Show more lines". */
+export const TRANSCRIPT_LINE_WINDOW = 400;
+
+/** Keeps only the first `visibleCount` utterances so huge transcripts stay fast. */
+export const windowUtterances = <T>(utterances: T[], visibleCount: number): T[] =>
+  utterances.length <= visibleCount ? utterances : utterances.slice(0, visibleCount);
+
 const SPEAKER_CLASSES = [
   'bg-speaker-1',
   'bg-speaker-2',
