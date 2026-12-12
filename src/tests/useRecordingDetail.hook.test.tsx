@@ -11,6 +11,7 @@ import {
   listSummaryTemplates
 } from '../services/desktop/recording-content.service';
 import { writeShareBundle } from '../services/desktop/share.service';
+import { libraryPaneStore } from '../stores/library-pane.store';
 import { seekStore } from '../stores/seek.store';
 import type { Recording, RecordingContent } from '../types/desktop';
 
@@ -320,14 +321,11 @@ describe('useRecordingDetail', () => {
     vi.mocked(listHighlights).mockResolvedValue([]);
   });
 
-  it('opens the chat tab and asks for an AI provider when none is set', async () => {
+  it('switches tabs, falling back to the transcript for an unknown one', async () => {
     const { result } = renderHook(() => useRecordingDetail('r1'));
 
-    act(() => result.current.actions.onTab('chat'));
-
-    expect(result.current.data.tab).toBe('chat');
-    expect(result.current.ask.status.aiConfigured).toBe(false);
-    expect(result.current.ask.data.suggestions.length).toBeGreaterThan(0);
+    act(() => result.current.actions.onTab('summary'));
+    expect(result.current.data.tab).toBe('summary');
 
     act(() => result.current.actions.onTab('moments'));
     expect(result.current.data.tab).toBe('moments');
@@ -337,6 +335,44 @@ describe('useRecordingDetail', () => {
 
     act(() => result.current.actions.onTab('nonsense'));
     expect(result.current.data.tab).toBe('transcript');
+  });
+
+  it('opens Ask beside the tabs, asks for an AI provider when none is set, and keeps the tab', async () => {
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    act(() => result.current.actions.onTab('summary'));
+    expect(result.current.data.askOpen).toBe(false);
+
+    act(() => result.current.actions.onToggleAsk());
+
+    expect(result.current.data.askOpen).toBe(true);
+    expect(result.current.data.tab).toBe('summary');
+    expect(result.current.ask.status.aiConfigured).toBe(false);
+    expect(result.current.ask.data.suggestions.length).toBeGreaterThan(0);
+
+    act(() => result.current.actions.onToggleAsk());
+    expect(result.current.data.askOpen).toBe(false);
+  });
+
+  it('steps the library aside when the window is too narrow for the Ask sidebar', () => {
+    const width = window.innerWidth;
+    const { result } = renderHook(() => useRecordingDetail('r1'));
+
+    libraryPaneStore.collapsed.value = false;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1000 });
+
+    act(() => result.current.actions.onToggleAsk());
+    expect(libraryPaneStore.collapsed.value).toBe(true);
+
+    act(() => result.current.actions.onToggleAsk());
+    libraryPaneStore.collapsed.value = false;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1600 });
+
+    act(() => result.current.actions.onToggleAsk());
+    expect(libraryPaneStore.collapsed.value).toBe(false);
+
+    act(() => result.current.actions.onToggleAsk());
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   });
 
   it('builds the share bundle from the summary, the transcript formats and a web page', async () => {

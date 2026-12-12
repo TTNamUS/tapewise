@@ -11,6 +11,8 @@ import {
   writeTextExport
 } from '../../../services/desktop/recording-content.service';
 import type { BundleFile } from '../../../services/desktop/share.service';
+import { askPanelStore } from '../../../stores/ask-panel.store';
+import { libraryPaneStore } from '../../../stores/library-pane.store';
 import { seekStore } from '../../../stores/seek.store';
 import type { RecordingContent, SummaryTemplateInfo } from '../../../types/desktop';
 import { formatClock, formatDay, formatTime } from '../../../utils/format';
@@ -54,9 +56,11 @@ import { useRecordingHighlights } from './useRecordingHighlights.hook';
 import { useRecordingOrganize } from './useRecordingOrganize.hook';
 import { useRecordingShare } from './useRecordingShare.hook';
 
-export type DetailTab = 'transcript' | 'summary' | 'chat' | 'moments' | 'details';
+export type DetailTab = 'transcript' | 'summary' | 'moments' | 'details';
 
-const DETAIL_TABS: DetailTab[] = ['transcript', 'summary', 'chat', 'moments', 'details'];
+const DETAIL_TABS: DetailTab[] = ['transcript', 'summary', 'moments', 'details'];
+/** Below this window width the library list steps aside so the Ask sidebar fits. */
+const ASK_NEEDS_WIDTH = 1280;
 export type TranscriptMode = 'speaker' | 'raw' | 'cleaned';
 
 type InputEvent = JSX.TargetedEvent<HTMLInputElement>;
@@ -468,6 +472,7 @@ export const useRecordingDetail = (id: string) => {
         ? activeUtteranceIndex(cleanedUtterances, player.currentTime)
         : null,
       tab: tab.value,
+      askOpen: askPanelStore.open.value,
       mode: mode.value,
       player: {
         available: player.available,
@@ -523,6 +528,13 @@ export const useRecordingDetail = (id: string) => {
     actions: {
       onBack: () => app.navigation.navigateTo(LIBRARY_PATH),
       onOpenAiSettings: () => app.navigation.navigateTo(settingsPath('ai')),
+      onToggleAsk: () => {
+        askPanelStore.open.value = !askPanelStore.open.value;
+
+        if (askPanelStore.open.value && window.innerWidth < ASK_NEEDS_WIDTH) {
+          libraryPaneStore.collapsed.value = true;
+        }
+      },
       onTab: (value: string) => {
         tab.value = DETAIL_TABS.find((item) => item === value) ?? 'transcript';
       },
