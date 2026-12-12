@@ -24,6 +24,7 @@ export const WorkspaceContainer = ({ id }: WorkspaceContainerProps): JSX.Element
       }
       list={<LibraryContainer activeId={id} />}
       onExpand={actions.onExpand}
+      rail={data.rail}
       toggleHotkey={data.toggleHotkey}
     />
   );

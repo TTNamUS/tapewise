@@ -6,6 +6,7 @@ import { useLibrary } from '../components/library/hooks/useLibrary.hook';
 import { importAudioFile } from '../services/desktop/import.service';
 import { listOrganization, setRecordingFolder } from '../services/desktop/organization.service';
 import { searchTranscripts } from '../services/desktop/recording-content.service';
+import { libraryFilterStore } from '../stores/library-filter.store';
 import { organizationStore } from '../stores/organization.store';
 import { seekStore } from '../stores/seek.store';
 import type { Recording } from '../types/desktop';
@@ -67,6 +68,8 @@ const organization = {
 beforeEach(() => {
   vi.clearAllMocks();
   organizationStore.data.value = { folders: [], recordings: [] };
+  libraryFilterStore.folder.value = '';
+  libraryFilterStore.tag.value = '';
   vi.mocked(listOrganization).mockResolvedValue({ folders: [], recordings: [] });
   recordings = [make('a', 'Weekly sync'), make('b', 'Design review', 'processing')];
   vi.mocked(useAppContext).mockImplementation(

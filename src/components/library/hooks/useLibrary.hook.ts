@@ -1,4 +1,4 @@
-import { type Signal, useSignal } from '@preact/signals';
+import { useSignal } from '@preact/signals';
 import { open } from '@tauri-apps/plugin-dialog';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
@@ -14,13 +14,7 @@ import { LIBRARY_PATH, recordingPath } from '../../../utils/routes';
 import { statusInfo } from '../../../utils/status';
 import { useAppContext } from '../../app-shell/context/AppContext';
 import { errorMessage } from '../../app-shell/hooks/appRuntime.helpers';
-import {
-  filingOf,
-  filterByOrganization,
-  tagCounts,
-  UNFILED,
-  unfiledCount
-} from '../../organization/hooks/organization.helpers';
+import { filingOf, filterByOrganization } from '../../organization/hooks/organization.helpers';
 import { useOrganization } from '../../organization/hooks/useOrganization.hook';
 import {
   canRerunSummary,
@@ -35,10 +29,10 @@ import {
   recordingRowStatus,
   splitSnippet
 } from './library.helpers';
+import { useLibraryFilters } from './useLibraryFilters.hook';
 
 const SEARCH_DEBOUNCE_MS = 250;
 const MIN_SEARCH_LENGTH = 2;
-const ALL_FILTER = 'all';
 const MAX_ROW_TAGS = 3;
 
 export const useLibrary = (activeId: string | null = null) => {
@@ -86,8 +80,7 @@ export const useLibrary = (activeId: string | null = null) => {
   const busy = app.status.loading.value;
 
   const organization = useOrganization();
-  const folderFilter = useSignal('');
-  const tagFilter = useSignal('');
+  const filters = useLibraryFilters();
 
   const row = (recording: Recording) => {
     const filing = filingOf(organization.data, recording.id);
@@ -183,50 +176,9 @@ export const useLibrary = (activeId: string | null = null) => {
 
   const all = snapshot.recordings;
   const visible = filterByOrganization(filterRecordings(all, query.value), organization.data, {
-    folder: folderFilter.value,
-    tag: tagFilter.value
+    folder: filters.folder,
+    tag: filters.tag
   });
-  const unfiled = unfiledCount(organization.data, all);
-  const folderOptions = [
-    { value: ALL_FILTER, label: 'All folders' },
-    ...organization.data.folders.map((folder) => ({
-      value: folder.id,
-      label: `${folder.name} (${folder.recordingCount})`
-    })),
-    ...(organization.data.folders.length > 0 && unfiled > 0
-      ? [{ value: UNFILED, label: `Unfiled (${unfiled})` }]
-      : [])
-  ];
-  const tagOptions = [
-    { value: ALL_FILTER, label: 'All tags' },
-    ...tagCounts(organization.data).map((item) => ({
-      value: item.tag,
-      label: `#${item.tag} (${item.count})`
-    }))
-  ];
-  const selectedTag =
-    tagOptions.find((option) => option.value.toLowerCase() === tagFilter.value.toLowerCase())
-      ?.value ?? ALL_FILTER;
-  const filterSelect = (
-    filter: Signal<string>,
-    options: typeof folderOptions,
-    current: string
-  ) => ({
-    options,
-    value: current,
-    active: current !== ALL_FILTER,
-    onChange: (value: string) => {
-      filter.value = value === ALL_FILTER ? '' : value;
-    }
-  });
-  const folderSelect = filterSelect(
-    folderFilter,
-    folderOptions,
-    folderOptions.some((option) => option.value === folderFilter.value) && folderFilter.value !== ''
-      ? folderFilter.value
-      : ALL_FILTER
-  );
-  const tagSelect = filterSelect(tagFilter, tagOptions, selectedTag);
   const processing =
     all.find((recording) => recordingRowStatus(recording) === 'processing') ?? null;
   const count = all.length;
@@ -240,10 +192,10 @@ export const useLibrary = (activeId: string | null = null) => {
     data: {
       query: query.value,
       count,
-      folderSelect,
-      tagSelect,
-      hasFilters: folderOptions.length > 1 || tagOptions.length > 1,
-      filtersActive: folderFilter.value !== '' || tagFilter.value !== '',
+      folderSelect: filters.folderSelect,
+      tagSelect: filters.tagSelect,
+      hasFilters: filters.hasFilters,
+      filtersActive: filters.filtersActive,
       transcriptMatches: [...hitGroups.entries()].map(([recordingId, hits]) => ({
         recordingId,
         title: hits[0].title,
@@ -295,10 +247,7 @@ export const useLibrary = (activeId: string | null = null) => {
         query.value = event.currentTarget.value;
       },
       onCollapse: () => setLibraryCollapsed(true),
-      onClearFilters: () => {
-        folderFilter.value = '';
-        tagFilter.value = '';
-      },
+      onClearFilters: filters.clear,
       onRecord: app.actions.startRecording,
       onImport: async () => {
         const picked = await open({
