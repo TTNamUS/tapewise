@@ -205,41 +205,72 @@ describe('useLibrary', () => {
     expect(navigateTo).toHaveBeenCalledWith('/recordings/a');
   });
 
-  it('filters by folder, unfiled and tag chips, toggling them off again', async () => {
+  it('filters by folder, unfiled and tag from the pickers, and clears them', async () => {
     vi.mocked(listOrganization).mockResolvedValue(organization);
     const { result } = renderHook(() => useLibrary());
     const ids = () => result.current.data.groups.flatMap((group) => group.rows.map((r) => r.id));
+    const labels = (select: { options: { label: string }[] }) =>
+      select.options.map((option) => option.label);
 
-    await waitFor(() => expect(result.current.data.folderChips).toHaveLength(3));
-    expect(result.current.data.folderChips.map((chip) => [chip.label, chip.count])).toEqual([
-      ['Clients', 1],
-      ['Internal', 0],
-      ['Unfiled', 1]
+    await waitFor(() => expect(result.current.data.folderSelect.options).toHaveLength(4));
+    expect(labels(result.current.data.folderSelect)).toEqual([
+      'All folders',
+      'Clients (1)',
+      'Internal (0)',
+      'Unfiled (1)'
     ]);
-    expect(result.current.data.tagChips.map((chip) => chip.label)).toEqual(['budget']);
+    expect(labels(result.current.data.tagSelect)).toEqual(['All tags', '#budget (1)']);
+    expect(result.current.data.folderSelect.value).toBe('all');
+    expect(result.current.data.filtersActive).toBe(false);
 
-    act(() => result.current.data.folderChips[0].onSelect());
+    const [, clients, , unfiled] = result.current.data.folderSelect.options;
+
+    act(() => result.current.data.folderSelect.onChange(clients.value));
     expect(ids()).toEqual(['a']);
+    expect(result.current.data.folderSelect.active).toBe(true);
     expect(rowById(result, 'a')?.folderName).toBe('Clients');
     expect(rowById(result, 'a')?.tags).toEqual(['budget']);
 
-    act(() => result.current.data.folderChips[0].onSelect());
+    act(() => result.current.data.folderSelect.onChange('all'));
     expect(ids()).toEqual(['a', 'b']);
 
-    act(() => result.current.data.folderChips[2].onSelect());
+    act(() => result.current.data.folderSelect.onChange(unfiled.value));
     expect(ids()).toEqual(['b']);
 
-    act(() => result.current.data.folderChips[2].onSelect());
-    act(() => result.current.data.tagChips[0].onSelect());
+    act(() => result.current.data.folderSelect.onChange('all'));
+    act(() => result.current.data.tagSelect.onChange('budget'));
     expect(ids()).toEqual(['a']);
+    expect(result.current.data.tagSelect.value).toBe('budget');
+
+    act(() => result.current.actions.onClearFilters());
+    expect(ids()).toEqual(['a', 'b']);
+    expect(result.current.data.filtersActive).toBe(false);
   });
 
+  it('lists every tag in the picker instead of capping it', async () => {
+    const many = {
+      ...organization,
+      recordings: [
+        {
+          recordingId: 'a',
+          folderId: null,
+          tags: Array.from({ length: 40 }, (_, index) => `tag-${index}`)
+        }
+      ]
+    };
+
+    vi.mocked(listOrganization).mockResolvedValue(many);
+
+    const { result } = renderHook(() => useLibrary());
+
+    await waitFor(() => expect(result.current.data.tagSelect.options).toHaveLength(41));
+  });
   it('offers move-to-folder and remove-from-folder in the row menu', async () => {
     vi.mocked(listOrganization).mockResolvedValue(organization);
     vi.mocked(setRecordingFolder).mockResolvedValue(organization);
     const { result } = renderHook(() => useLibrary());
 
-    await waitFor(() => expect(result.current.data.folderChips).toHaveLength(3));
+    await waitFor(() => expect(result.current.data.folderSelect.options).toHaveLength(4));
 
     const labels = (id: string) => rowById(result, id)?.menuItems.map((item) => item.label);
 

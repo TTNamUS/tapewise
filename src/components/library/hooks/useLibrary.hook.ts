@@ -38,7 +38,7 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 250;
 const MIN_SEARCH_LENGTH = 2;
-const MAX_TAG_CHIPS = 30;
+const ALL_FILTER = 'all';
 const MAX_ROW_TAGS = 3;
 
 export const useLibrary = (activeId: string | null = null) => {
@@ -186,39 +186,47 @@ export const useLibrary = (activeId: string | null = null) => {
     folder: folderFilter.value,
     tag: tagFilter.value
   });
-  const toggleFilter = (filter: Signal<string>, value: string) => {
-    filter.value = filter.value === value ? '' : value;
-  };
   const unfiled = unfiledCount(organization.data, all);
-  const folderChips = [
+  const folderOptions = [
+    { value: ALL_FILTER, label: 'All folders' },
     ...organization.data.folders.map((folder) => ({
-      key: folder.id,
-      label: folder.name,
-      count: folder.recordingCount,
-      active: folderFilter.value === folder.id,
-      onSelect: () => toggleFilter(folderFilter, folder.id)
+      value: folder.id,
+      label: `${folder.name} (${folder.recordingCount})`
     })),
     ...(organization.data.folders.length > 0 && unfiled > 0
-      ? [
-          {
-            key: UNFILED,
-            label: 'Unfiled',
-            count: unfiled,
-            active: folderFilter.value === UNFILED,
-            onSelect: () => toggleFilter(folderFilter, UNFILED)
-          }
-        ]
+      ? [{ value: UNFILED, label: `Unfiled (${unfiled})` }]
       : [])
   ];
-  const tagChips = tagCounts(organization.data)
-    .slice(0, MAX_TAG_CHIPS)
-    .map((item) => ({
-      key: item.tag.toLowerCase(),
-      label: item.tag,
-      count: item.count,
-      active: tagFilter.value.toLowerCase() === item.tag.toLowerCase(),
-      onSelect: () => toggleFilter(tagFilter, item.tag)
-    }));
+  const tagOptions = [
+    { value: ALL_FILTER, label: 'All tags' },
+    ...tagCounts(organization.data).map((item) => ({
+      value: item.tag,
+      label: `#${item.tag} (${item.count})`
+    }))
+  ];
+  const selectedTag =
+    tagOptions.find((option) => option.value.toLowerCase() === tagFilter.value.toLowerCase())
+      ?.value ?? ALL_FILTER;
+  const filterSelect = (
+    filter: Signal<string>,
+    options: typeof folderOptions,
+    current: string
+  ) => ({
+    options,
+    value: current,
+    active: current !== ALL_FILTER,
+    onChange: (value: string) => {
+      filter.value = value === ALL_FILTER ? '' : value;
+    }
+  });
+  const folderSelect = filterSelect(
+    folderFilter,
+    folderOptions,
+    folderOptions.some((option) => option.value === folderFilter.value) && folderFilter.value !== ''
+      ? folderFilter.value
+      : ALL_FILTER
+  );
+  const tagSelect = filterSelect(tagFilter, tagOptions, selectedTag);
   const processing =
     all.find((recording) => recordingRowStatus(recording) === 'processing') ?? null;
   const count = all.length;
@@ -232,8 +240,9 @@ export const useLibrary = (activeId: string | null = null) => {
     data: {
       query: query.value,
       count,
-      folderChips,
-      tagChips,
+      folderSelect,
+      tagSelect,
+      hasFilters: folderOptions.length > 1 || tagOptions.length > 1,
       filtersActive: folderFilter.value !== '' || tagFilter.value !== '',
       transcriptMatches: [...hitGroups.entries()].map(([recordingId, hits]) => ({
         recordingId,
